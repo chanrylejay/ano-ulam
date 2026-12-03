@@ -1,0 +1,24 @@
+.about-kitchen { display: grid; gap: clamp(1.4rem, 3vw, 2rem); }
+.about-intro { max-width: 62ch; }
+.about-kitchen p { margin: .58rem 0 0; font-size: .97rem; line-height: 1.65; color: #564a3e; }
+.about-intro > p { font-size: 1rem; }
+.about-menu { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.35rem; margin-top: .5rem; color: var(--rust); font-size: .85rem; font-weight: 680; }
+.about-menu:hover { text-decoration: underline; text-underline-offset: .18em; }
+.about-guide { padding: 0 clamp(.85rem, 3vw, 1.35rem); }
+.about-guide > h2 { padding: 1.1rem 0 .8rem; font-size: 1.32rem; }
+.about-guide details { border-top: 1px solid var(--rule); }
+.about-kitchen summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; gap: 1rem; min-height: 2.8rem; font-size: .91rem; font-weight: 650; color: var(--green); }
+.about-kitchen summary::-webkit-details-marker { display: none; }
+.about-kitchen summary svg { flex: none; }
+.about-kitchen details[open] > summary svg { transform: rotate(180deg); }
+.about-guide details > div { max-width: 66ch; padding: 0 0 1rem; }
+.about-guide details p:first-child { margin: 0; }
+.about-guide details a { font-size: .82rem; }
+.about-guide details nav, .about-maker nav { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-top: .65rem; }
+.about-guide details nav a { color: var(--green); font-weight: 630; text-decoration: underline; text-underline-offset: .18em; }
+.about-maker { padding: .1rem 0 .3rem; }
+.about-maker > p { max-width: 60ch; }
+.about-maker nav { gap: .5rem; }
+.about-maker > details { margin-top: .65rem; }
+.about-maker summary { width: fit-content; min-height: 2rem; gap: .3rem; font-size: .77rem; color: var(--quiet); }
+.about-maker details p { margin: .1rem 0; font-size: .82rem; }

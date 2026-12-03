@@ -1,20 +1,15 @@
 import "./globals.css";
+import "./kitchen.css";
+import "@/components/ui/compact-editor.css";
+import { KitchenProvider } from "@/components/Kitchen";
+import { MobileKitchenNav } from "@/components/MobileKitchenNav";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import { pageMetadata, siteUrl } from "@/lib/site-metadata";
 
 export const metadata: Metadata = {
-  title: "Ano Ulam? — Murang Ulam Suggestions Araw-Araw",
-  description:
-    "Araw-araw na Filipino meal suggestions base sa current market prices. Tipid sa ulam, masarap pa!",
-  // No `icons` block on purpose. Setting it here OVERRIDES Next.js's file
-  // convention, which is what pinned the site to the soft 16/48px .ico. With
-  // this absent, both app/icon.svg and app/favicon.ico are emitted and every
-  // browser that can take the vector takes the vector.
-  openGraph: {
-    title: "Ano Ulam? — Filipino Meal Planner",
-    description: "Daily budget-friendly Filipino meal suggestions from DA price data.",
-    type: "website",
-  },
+  metadataBase: new URL(siteUrl),
+  ...pageMetadata("/", "Ma, Ano Ulam?", "Anong ulam ngayon? Pumili sa araw-araw na menu, tingnan ang mga sangkap na nasa ref at tantiyahin ang gastos sa palengke."),
 };
 
 // themeColor moved out of `metadata` here. Next.js 14 deprecated it there and
@@ -34,8 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to main content
         </a>
-        {children}
-        <Analytics />
+        <KitchenProvider>{children}</KitchenProvider>
+        <MobileKitchenNav />
+        {process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>
   );

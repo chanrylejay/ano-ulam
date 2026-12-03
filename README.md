@@ -4,9 +4,13 @@
 
 Every morning, Ano Ulam? checks today's palengke prices from the Department of Agriculture, runs a 47-recipe cost engine, and shows you the cheapest ulam options for your family — with per-ingredient cost breakdowns and trend arrows.
 
-🔗 **Live:** [ma-anoulam.vercel.app](https://ma-anoulam.vercel.app)
+🔗 **Live:** [maanoulam.com](https://maanoulam.com)
 
 ---
+
+## Grocery price updates
+
+When Chan requests a refresh, run `npm run fetch:shopsuki -- --update`. This checks the General Santos storefront, reads available pack sizes and prices, and updates the dated grocery snapshot. Run it without `--update` to preview the offers. The shopping list compares whole packs across brands for the quantity still needed. Each ShopSuki quote links to the product and shows its observation date.
 
 ## 📸 Screenshots
 

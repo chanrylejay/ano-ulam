@@ -5,6 +5,9 @@
 // V2.2 — Added steps, pantryItems, isPantry flag
 // ═══════════════════════════════════════════════════════════
 
+import { packaged, pantryQuantity } from "./grocery-units.ts";
+import { baseRecipePacks, groceryQuote } from "./shopsuki.ts";
+
 export interface RecipeIngredient {
   name: string;
   daKey: string | null;
@@ -57,7 +60,7 @@ function ing(
   optional = false,
   fallbackPrice?: number,
 ): RecipeIngredient {
-  return { name, daKey, qty, unit, amount, optional, fallbackPrice };
+  return { name, daKey, qty, unit, amount, optional, fallbackPrice: packaged[name] ? baseRecipePacks[name]?.price : fallbackPrice };
 }
 
 function p(name: string, amount: string): PantryItem {
@@ -90,20 +93,18 @@ export const RECIPES: Recipe[] = [
     "adobong-manok",
     "Adobong Manok",
     ings(
-      ["Chicken", "Chicken Leg Quarter", 0.625, "kg", "1/2 kg"],
+      ["Chicken", "Chicken Leg Quarter", 0.5, "kg", "1/2 kg"],
       ["Bawang", "Garlic", 0.06, "kg", "1 ulo"],
       ["Sibuyas", "Red Onion", 0.15, "kg", "1-2 pcs"],
       ["Patatas", "White Potato", 0.3, "kg", "1-2 pcs", true],
       ["Itlog", "Chicken Egg (White Medium)", 2, "pcs", "2 pcs", true],
     ),
     [
-      "I-marinate ang manok sa toyo, bawang, at paminta ng kalahating oras.",
-      "Igisa ang bawang at sibuyas sa mainit na mantika hanggang sa mabango.",
-      "Ilagay ang binabad na manok at igisa hanggang sa mag-iba ang kulay.",
-      "Ibuhos ang sabaw ng marinade at pakuluan hanggang sa lumambot ang manok.",
-      "Idagdag ang suka at huwag munang hahaluin hanggang sa kumulo.",
-      "Ilagay ang dahon ng laurel at pamintang buo.",
-      "Patuyuin ang sabaw nang kaunti hanggang sa lumapot ang sarsa bago hanguin.",
+      "Igisa ang sibuyas at bawang sa kaunting mantika. Isunod ang hiniwang manok at lutuin hanggang bahagyang magkulay ang labas.",
+      "Ibuhos ang suka, bahagi ng toyo at kaunting tubig. Idagdag ang laurel at pamintang buo, saka pakuluan.",
+      "Takpan at hinaan ang apoy. Kung may patatas, ilagay ito kapag malapit nang lumambot ang manok. Ituloy hanggang malambot ang patatas at lutong-luto ang manok (74°C sa pinakamakapal na bahagi kung may thermometer).",
+      "Habang niluluto ang adobo, ilaga ang itlog kung napili hanggang matigas ang puti at pula. Balatan at isama sa sarsa sa huli.",
+      "Alisin ang takip at hayaang kumapal nang kaunti ang sarsa. Tikman bago dagdagan ng toyo, asukal o asin.",
     ],
     [
       p("Toyo", "1/2 cup"),
@@ -130,16 +131,13 @@ export const RECIPES: Recipe[] = [
       ["Talong", "Eggplant", 0.2, "kg", "1 pc", true],
       ["Okra", null, 1, "tali", "1 tali", true, 15],
       ["Siling haba", "Chilli (Green)", 0.02, "kg", "1-2 pcs", true],
-      ["Sinigang mix", null, 1, "pcs", "1 pack", false, 8.45],
+      ["Sinigang mix", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Pakuluan ang karne ng baboy sa tubig kasama ang kamatis at sibuyas.",
-      "Tanggalin ang mga dumi na lulutang sa ibabaw ng sabaw habang kumukulo.",
-      "Ilagay ang gabi at lutuin hanggang sa medyo lumambot.",
-      "Idagdag ang pampaasim na sampalok kapag malambot na ang karne.",
-      "Ihulog ang labanos, sitaw, at kangkong sa kumukulong sabaw.",
-      "Timplahan ng patis at sili para sa dagdag na anghang.",
-      "Hanguin kapag luto na ang lahat ng gulay.",
+      "Pakuluan ang baboy, sibuyas at kamatis sa tubig. Sandukin ang namumuong bula, saka hinaan ang apoy at takpan hanggang medyo malambot na ang baboy.",
+      "Idagdag ang binalatan at hiniwang gabi. Ituloy ang pagpapakulo hanggang madaling matusok ang gabi at malambot na ang baboy.",
+      "Ihalo nang paunti-unti ang sinigang mix at tikman. Kung may sitaw, talong, okra o siling haba, isunod ang mga napili at lutuin hanggang lumambot.",
+      "Unahin ang tangkay ng kangkong, saka ang mga dahon. Pakuluan pa nang sandali at timplahan ng patis o asin kung kailangan.",
     ],
     [ p("Tubig", "1 liter"), p("Patis", "2 tbsp"), p("Asin", "1 tsp")],
   ),
@@ -155,16 +153,15 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.035, "kg", "4 cloves"],
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bagoong alamang", null, 0.5, "pcs", "1/2 pack", false, 25],
-      ["Peanut butter", null, 1, "pcs", "1 jar", false, 55.75],
+      ["Peanut butter", null, 1, "pcs", "1 jar"],
     ),
     [
-      "Pakuluan ang buntot at pata ng baka hanggang sa matanggal ang tigas.",
-      "Igisa ang bawang at sibuyas sa kawali na may kaunting mantika.",
-      "Ihalo ang pinalambot na baka at lagyan ng sabaw ng pinaglagaan.",
-      "Tunawin ang peanut butter at atsuete bago ihalo sa sabaw.",
-      "Idagdag ang puso ng saging, talong, at sitaw.",
-      "Pakuluan hanggang sa lumapot ang sarsa at maluto ang gulay.",
-      "Ihain kasama ang ginisang bagoong alamang.",
+      "Hiwain ang baka nang magkakasinglaki. Igisa ang sibuyas at bawang sa mantika, saka idagdag ang baka at lutuin hanggang bahagyang magkulay.",
+      "Buhusan ng tubig hanggang halos matakpan ang karne. Pakuluan, hinaan ang apoy at takpan. Lutuin nang mga 1–2 oras, hanggang madaling matusok ng tinidor. Dagdagan ng tubig kung kumokonti ang sabaw.",
+      "Habang lumalambot ang baka, alisin ang matitigas na balat ng puso ng saging. Hiwain ang malambot na loob, ibabad sandali sa tubig na may asin, saka banlawan at pigain.",
+      "Tunawin ang peanut butter at atsuete powder sa kaunting mainit na sabaw, saka ibalik sa kaldero at haluin sa mahinang apoy.",
+      "Ilagay ang puso ng saging at sitaw. Pagkalipas ng ilang minuto, isunod ang talong. Idagdag ang pechay sa huli at lutuin hanggang lumambot ang mga gulay at kumapit ang sarsa.",
+      "Tikman ang sarsa bago dagdagan ng asin. Kung hilaw ang bagoong alamang, igisa muna sa kaunting mantika. Ihain ang bagoong sa tabi.",
     ],
     [
       p("Atsuete powder", "1 tbsp"),
@@ -187,13 +184,10 @@ export const RECIPES: Recipe[] = [
       ["Malunggay", null, 1, "tali", "1 tali", true, 20],
     ),
     [
-      "Igisa ang luya, bawang, at sibuyas sa kaunting mantika.",
-      "Ilagay ang manok at igisa hanggang sa mag-iba ang kulay ng balat.",
-      "Ibuhos ang tubig para sa sabaw at hayaang kumulo nang dahan-dahan.",
-      "Idagdag ang sayote o papaya kapag malambot na ang manok.",
-      "Timplahan ng patis at kaunting paminta ayon sa iyong panlasa.",
-      "Ihulog ang dahon ng sili o malunggay bago patayin ang apoy.",
-      "Takpan ng isang minuto bago ihain sa pamilya.",
+      "Igisa ang hiniwang luya, sibuyas at bawang sa kaunting mantika hanggang mabango.",
+      "Isama ang manok at kaunting patis. Igisa nang sandali, saka buhusan ng tubig na sapat para sa sabaw.",
+      "Pakuluan, saka takpan at hinaan ang apoy. Kapag malapit nang lumambot ang manok, isunod ang binalatan at hiniwang sayote. Ituloy hanggang malambot ang gulay at lutong-luto ang manok (74°C sa pinakamakapal na bahagi kung may thermometer).",
+      "Kung may malunggay, idagdag ang mga dahon at pakuluan pa nang sandali. Timplahan ng paminta at dagdagan ng patis o asin kung kulang sa alat.",
     ],
     [
       p("Patis", "2 tbsp"),
@@ -212,13 +206,11 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.035, "kg", "4-6 cloves"],
     ),
     [
-      "Pakuluan ang liempo sa tubig na may asin, paminta, at bawang.",
-      "Hanguin ang karne at patuyuin nang husto ang balat.",
-      "Tusukin ang balat gamit ang tinidor para sumingaw ang natitirang basa.",
-      "Painitin ang maraming mantika sa malalim na kawali hanggang sa umusok.",
-      "Iprito ang liempo nang dahan-dahan hanggang sa pumutok ang balat.",
-      "Baligtarin ang karne para maging pantay ang pagkakaluto nito.",
-      "Hanguin at patuluin ang labis na mantika bago hiwain.",
+      "Pakuluan ang liempo sa tubig na may dinurog na bawang, asin, laurel at pamintang buo. Hinaan ang apoy at takpan hanggang madaling matusok ng tinidor ang karne.",
+      "Hanguin at hatiin sa malalaking pirasong kasya sa kaserola. Palamigin sa ref nang walang takip at punasan bago iprito hanggang tuyong-tuyo ang balat at gilid.",
+      "Sa malalim na kaserola, painitin ang mantika sa mga 175°C. Huwag lumampas sa isang-katlo ng kaserola ang mantika para may puwang kapag inilagay ang liempo.",
+      "Dahan-dahang ibaba ang tuyong liempo gamit ang sipit. Iprito nang paunti-unti hanggang kulay ginto at malutong ang balat. Baligtarin kung kailangan.",
+      "Patuluin ang mantika, pahingahin sandali at saka hiwain. Ihain na may Mang Tomas na sawsawan.",
     ],
     [
       p("Tubig", "4 cups"),
@@ -241,13 +233,10 @@ export const RECIPES: Recipe[] = [
       ["Itlog", "Chicken Egg (White Medium)", 1, "pcs", "1 pc", true],
     ),
     [
-      "Paghaluin ang giniling na baboy, carrots, sibuyas, at itlog sa mangkok.",
-      "Timplahan ang halo ng asin, paminta, at kaunting seasoning.",
-      "Ibalot ang tamang dami ng halo sa wrapper ng lumpia.",
-      "Basain ang dulo ng wrapper ng tubig para sumara at hindi bumuka.",
-      "Painitin ang mantika sa kawali para sa deep fry.",
-      "Iprito ang mga lumpia hanggang sa maging kulay ginto ang balat.",
-      "Hanguin at patuluin ang mantika sa may tissue.",
+      "Paghaluin ang giniling na baboy, pinong tinadtad na karot, sibuyas, bawang at kintsay. Timplahan ng asin at paminta. Kung may itlog, ihalo ito sa palaman.",
+      "Maglagay ng isang kutsarang palaman malapit sa gilid ng bawat wrapper. Itupi ang magkabilang dulo, igulong nang mahigpit at basain ng tubig ang dulo para dumikit.",
+      "Painitin ang mantika sa malalim na kawali sa katamtamang apoy. Iprito ang mga rolyo nang paunti-unti at baligtarin hanggang kulay ginto ang balot at luto ang palaman (71°C sa gitna kung may thermometer).",
+      "Patuluin ang mantika at ihain habang malutong, kasama ang sweet chili sauce.",
     ],
     [
       p("Lumpia wrapper", "30 pcs"),
@@ -270,13 +259,10 @@ export const RECIPES: Recipe[] = [
       ["Itlog", "Chicken Egg (White Medium)", 1, "pcs", "1 pc", true],
     ),
     [
-      "Pakuluan ang ulo ng baboy at atay hanggang sa lumambot.",
-      "Ihawin ang pinalambot na karne hanggang sa medyo masunog ang balat.",
-      "Hiwain nang pino ang inihaw na karne at atay ng baboy.",
-      "Igisa ang sibuyas at sili sa kawali na may mantika.",
-      "Ihalo ang tinadtad na karne at lutuin hanggang sa maging malutong.",
-      "Timplahan ng calamansi juice, toyo, asin, at paminta.",
-      "Ihain sa mainit na plancha na may itlog sa ibabaw.",
+      "Hiwain ang liempo sa maliliit na pirasong magkakasinglaki. Timplahan ng kaunting asin at ilatag sa kawali. Magluto nang paunti-unti kung masikip ang kawali.",
+      "Lutuin sa katamtamang apoy hanggang lumabas ang sariling taba ng liempo. Baligtarin paminsan-minsan hanggang luto ang loob at malutong ang mga gilid. Sandukin ang sobrang taba.",
+      "Itulak sa gilid ng kawali ang liempo. Igisa sandali sa margarine ang sibuyas, siling berde at siling labuyo, saka ihalo sa liempo kasama ang toyo at paminta.",
+      "Kung may itlog, basagin ito sa kawali at haluin hanggang wala nang likidong itlog. Patayin ang apoy, saka ihalo ang katas ng kalamansi at mayonnaise.",
     ],
     [
       p("Mayonnaise", "3 tbsp"),
@@ -302,13 +288,10 @@ export const RECIPES: Recipe[] = [
       ["Mais", null, 1, "pcs", "1 pc", true, 25],
     ),
     [
-      "Pakuluan ang karne ng baboy sa tubig kasama ang sibuyas at paminta.",
-      "Tanggalin ang mga bula sa ibabaw para maging malinaw ang sabaw.",
-      "Idagdag ang mais at saging na saba kapag medyo malambot na ang karne.",
-      "Ihulog ang patatas at lutuin hanggang sa lumambot ang mga ito.",
-      "Timplahan ng patis o asin para makuha ang tamang lasa.",
-      "Ilagay ang repolyo o pechay sa huling bahagi ng pagluluto.",
-      "Takpan at patayin ang apoy para maluto ang gulay sa singaw.",
+      "Pakuluan ang baboy sa tubig. Sandukin ang namumuong bula, saka idagdag ang sibuyas, dinurog na bawang at pamintang buo.",
+      "Takpan at hinaan ang apoy. Lutuin nang mga 45–60 minuto, o hanggang madaling matusok ang baboy. Dagdagan ng tubig kung kumokonti ang sabaw.",
+      "Idagdag ang patatas at, kung napili, ang hiniwang mais. Lutuin hanggang madaling matusok ang patatas.",
+      "Idagdag ang repolyo at, kung napili, ang pechay. Pakuluan nang sandali hanggang lumambot ang mga dahon. Timplahan ng patis o asin.",
     ],
     [p("Tubig", "6 cups"), p("Pamintang buo", "1 tbsp"), p("Patis", "2 tbsp"), p("Asin", "1 tsp")],
   ),
@@ -323,16 +306,13 @@ export const RECIPES: Recipe[] = [
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Bell pepper", "Bell Pepper (Red)", 0.125, "kg", "1 pc", true],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Iprito muna ang patatas at carrots hanggang sa maging brown.",
-      "Igisa ang bawang at sibuyas sa parehong kawali.",
-      "Idagdag ang manok at igisa hanggang sa mag-iba ang kulay nito.",
-      "Ibuhos ang tomato sauce at kaunting tubig para may sabaw.",
-      "Pakuluan hanggang sa lumambot ang manok at lumapot ang sarsa.",
-      "Ibalik ang piniritong patatas, carrots, at bell pepper sa kawali.",
-      "Timplahan ng asin, paminta, at patis bago hanguin.",
+      "Igisa ang sibuyas at bawang sa mantika. Isunod ang manok at lutuin hanggang bahagyang magkulay ang labas.",
+      "Ihalo ang tomato sauce, kaunting tubig, laurel at patis. Takpan at pakuluan sa mahinang apoy hanggang halos luto na ang manok.",
+      "Idagdag ang patatas at karot na magkakasinglaki ang hiwa. Ituloy hanggang malambot ang mga ito at lutong-luto ang manok (74°C sa pinakamakapal na bahagi kung may thermometer).",
+      "Idagdag ang green peas at, kung napili, ang hiniwang bell pepper. Pakuluan pa nang ilang minuto at timplahan ng paminta.",
     ],
     [
       p("Tubig", "1 cup"),
@@ -355,17 +335,15 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Atay ng baboy", null, 0.25, "kg", "1/4 kg", true, 280],
       ["Bell pepper", "Bell Pepper (Red)", 0.125, "kg", "1 pc", true],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
       ["Hotdog", null, 2, "pcs", "2 pcs", true, 10],
     ),
     [
-      "I-marinate ang baboy sa toyo at calamansi ng ilang minuto.",
-      "Igisa ang bawang at sibuyas sa mainit na mantika.",
-      "Idagdag ang baboy at igisa hanggang sa mawala ang pagkapula.",
-      "Ihalo ang atay ng baboy at tomato sauce sa kawali.",
-      "Pakuluan ang karne sa mahinang apoy hanggang sa lumambot.",
-      "Ihulog ang patatas, carrots, at raisins kung mayroon.",
-      "Timplahan ng asin at paminta bago patayin ang apoy.",
+      "Hiwain nang maliliit ang baboy, patatas at karot. Igisa ang sibuyas at bawang sa mantika, saka isama ang baboy hanggang bahagyang magkulay.",
+      "Ihalo ang tomato sauce, kaunting tubig, toyo, katas ng kalamansi at laurel. Takpan at pakuluan sa mahinang apoy hanggang madaling matusok ang baboy.",
+      "Idagdag ang patatas at karot. Kung may hotdog, isabay ito nang hiniwa. Lutuin hanggang halos malambot ang mga gulay at mainit pati ang gitna ng hotdog.",
+      "Kung may atay ng baboy, hiwain nang maliliit at idagdag kapag halos luto na ang gulay. Ituloy hanggang malambot ang gulay at lutong-luto ang atay (71°C sa gitna kung may thermometer).",
+      "Ihalo ang pasas at, kung napili, ang hiniwang bell pepper. Pakuluan pa nang sandali at timplahan ng asin at paminta.",
     ],
     [
       p("Laurel", "2 pcs"),
@@ -390,16 +368,13 @@ export const RECIPES: Recipe[] = [
       ["Sitaw", "Pole Sitao", 0.125, "kg", "5-8 pcs", true],
       ["Pork", "Pork Picnic Shoulder (Kasim)", 0.25, "kg", "1/4 kg", true],
       ["Siling haba", "Chilli (Green)", 0.02, "kg", "1-2 pcs", true],
-      ["Gata", null, 1, "pcs", "1 pack", false, 35.75],
+      ["Gata", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Igisa ang bawang, sibuyas, at luya sa kaunting mantika.",
-      "Idagdag ang karne ng baboy o hipon at igisa nang bahagya.",
-      "Ibuhos ang pangalawang piga ng gata at hayaang kumulo.",
-      "Ilagay ang kalabasa at lutuin hanggang sa lumambot ito.",
-      "Idagdag ang sitaw kapag medyo luto na ang kalabasa.",
-      "Ibuhos ang unang piga ng gata o kakang gata.",
-      "Timplahan ng bagoong o asin at pakuluan hanggang sa lumapot.",
+      "Igisa ang sibuyas, bawang at luya sa mantika. Kung may baboy, hiwain nang manipis at isama sa gisa hanggang bahagyang magkulay.",
+      "Ibuhos ang gata, kaunting tubig at patis. Hinaan ang apoy para banayad ang pagkulo. Kung may baboy, palambutin muna ito bago idagdag ang kalabasa.",
+      "Ilagay ang binalatan at hiniwang kalabasa. Kapag medyo malambot na, isunod ang sitaw o siling haba kung napili ang mga ito.",
+      "Lutuin hanggang madaling matusok ang kalabasa at kumapal nang kaunti ang gata. Timplahan ng paminta.",
     ],
     [
       p("Patis", "1 tbsp"),
@@ -420,13 +395,11 @@ export const RECIPES: Recipe[] = [
       ["Ground Pork", "Pork Picnic Shoulder (Kasim)", 0.25, "kg", "1/4 kg", true],
     ),
     [
-      "Ihawin ang talong sa ibabaw ng apoy hanggang sa mangitim ang balat.",
-      "Balatan ang inihaw na talong nang dahan-dahan gamit ang kamay.",
-      "Batihin ang itlog sa isang malawak na pinggan na may asin at paminta.",
-      "I-flat ang talong gamit ang tinidor at isawsaw sa binating itlog.",
-      "Painitin ang mantika sa kawali para sa pagpiprito.",
-      "Ilagay ang talong na may itlog sa kawali at iprito nang katamtaman ang apoy.",
-      "Baligtarin ang talong kapag naging brown na ang ilalim nito bago hanguin.",
+      "Pakuluan ang buong talong hanggang malambot. Patuluin, hayaang lumamig nang kaunti at balatan habang nakakabit pa ang tangkay.",
+      "Kung may sibuyas o bawang, igisa muna sa kaunting mantika. Kung may giniling na baboy, isama at paghiwa-hiwalayin habang niluluto hanggang luto sa gitna (71°C kung may thermometer). Itabi ang ginisa.",
+      "Batihin ang itlog na may asin at paminta. Pisain ang bawat talong gamit ang tinidor, saka isawsaw sa itlog.",
+      "Iprito ang talong sa manipis na patong ng mantika. Kung may ginisang sahog, ikalat ito sa ibabaw at lagyan ng kaunti pang binating itlog.",
+      "Baligtarin kapag buo na ang ilalim. Lutuin ang kabilang panig hanggang kulay ginto at wala nang likidong itlog.",
     ],
     [p("Mantika", "4 tbsp"), p("Asin", "1/2 tsp"), p("Paminta", "1/4 tsp")],
   ),
@@ -447,13 +420,10 @@ export const RECIPES: Recipe[] = [
       ["Bagoong alamang", null, 0.5, "pcs", "1/2 pack", false, 25],
     ),
     [
-      "Igisa ang bawang, sibuyas, at kamatis sa mainit na mantika.",
-      "Idagdag ang sahog na baboy at lutuin hanggang sa mamula.",
-      "Ihalo ang bagoong alamang at gisaing mabuti kasama ng karne.",
-      "Ibuhos ang kaunting tubig at hayaang kumulo.",
-      "Ihulog ang kalabasa at sitaw dahil matigas ang mga ito.",
-      "Isunod ang talong, ampalaya, at okra sa kawali.",
-      "Takpan ang kawali at hayaang maluto ang gulay nang bahagya bago hanguin.",
+      "Igisa ang sibuyas, bawang at kamatis sa mantika hanggang lumambot ang kamatis.",
+      "Kung may baboy, hiwain nang manipis at isama sa gisa. Igisa sandali ang bagoong alamang, saka buhusan ng kaunting tubig. Pakuluan sa mahinang apoy hanggang lumambot ang baboy, kung kasama.",
+      "Unahin ang kalabasa. Kapag medyo malambot na, isunod ang sitaw at talong, pati ang okra o ampalaya kung napili.",
+      "Takpan at pakuluan hanggang malambot ang gulay at buo pa ang mga hiwa. Tikman bago dagdagan ng asin at paminta.",
     ],
     [
       p("Tubig", "1 cup"),
@@ -473,16 +443,13 @@ export const RECIPES: Recipe[] = [
       ["Bell pepper", "Bell Pepper (Red)", 0.125, "kg", "1 pc"],
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa sapat na mantika.",
-      "Idagdag ang giniling na baboy at lutuin hanggang sa mag-tubig.",
-      "Ibuhos ang tomato sauce at kaunting toyo para sa lasa at kulay.",
-      "Ihulog ang tinadtad na patatas at carrots sa kawali.",
-      "Pakuluan sa katamtamang apoy hanggang sa lumambot ang mga gulay.",
-      "Ihalo ang green peas at pasas sa niluluto.",
-      "Timplahan ng asin at paminta bago patayin ang apoy.",
+      "Igisa ang sibuyas at bawang sa kaunting mantika. Idagdag ang giniling na baboy at paghiwa-hiwalayin gamit ang sandok habang niluluto.",
+      "Ihalo ang tomato sauce, toyo at kaunting tubig. Pakuluan, saka hinaan ang apoy.",
+      "Idagdag ang patatas at karot na maliliit ang hiwa. Lutuin hanggang madaling matusok ang mga ito at lutong-luto ang giniling (71°C kung may thermometer).",
+      "Isunod ang bell pepper, green peas at pasas sa huling ilang minuto. Tikman at timplahan ng asin at paminta.",
     ],
     [
       p("Toyo", "2 tbsp"),
@@ -506,13 +473,10 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa mainit na mantika.",
-      "Idagdag ang hiniwang karne ng baboy o hipon.",
-      "Ihulog ang hiwang sayote kapag luto na ang karne.",
-      "Ibuhos ang kaunting patis o toyo para pampalasa.",
-      "Lagyan ng kaunting tubig para magkaroon ng kaunting sabaw.",
-      "Takpan at hayaang kumulo hanggang sa lumambot ang sayote.",
-      "Hanguin habang medyo berde at malutong pa ang sayote.",
+      "Balatan ang sayote, alisin ang buto at hiwain nang manipis. Hiwain din nang manipis ang baboy.",
+      "Igisa ang sibuyas at bawang sa mantika. Idagdag ang kamatis at palambutin bago isama ang baboy.",
+      "Haluin hanggang bahagyang magkulay ang baboy. Lagyan ng patis at kaunting tubig, takpan at pakuluan sa mahinang apoy hanggang lumambot ang karne.",
+      "Idagdag ang sayote at lutuin nang nakatakip hanggang madaling matusok pero buo pa ang hiwa. Timplahan ng paminta.",
     ],
     [p("Patis", "1 tbsp"), p("Tubig", "1/2 cup"), p("Mantika", "1 tbsp"), p("Paminta", "1/4 tsp")],
   ),
@@ -525,13 +489,10 @@ export const RECIPES: Recipe[] = [
       ["Kalamansi", "Calamansi", 0.025, "kg", "2-3 pcs", true],
     ),
     [
-      "Linisin ang tilapia at lagyan ng hiwa sa magkabilang gilid.",
-      "Kamayin at lagyan ng sapat na asin ang buong katawan nito.",
-      "Painitin ang maraming mantika sa kawali hanggang sa uminit nang husto.",
-      "Iprito ang tilapia nang dahan-dahan para hindi tumalsik ang mantika.",
-      "Baligtarin ang isda kapag naging kulay brown at malutong na ang ilalim.",
-      "Lutuin ang kabilang gilid hanggang sa maging pantay ang lutong.",
-      "Hanguin at patuluin ang labis na mantika sa sala-salang bakal.",
+      "Ipalinis ang tilapia sa palengke o alisin ang kaliskis at lamang-loob sa bahay. Punasan hanggang tuyo at hiwaan nang mababaw ang magkabilang gilid. Kuskusan ng asin at paminta.",
+      "Painitin ang mantika sa katamtamang apoy sa kawaling kasya ang isda. Ilapag ang tilapia nang dahan-dahan at iprito hanggang kulay ginto at madaling kumalas ang ilalim.",
+      "Baligtarin nang maingat. Iprito hanggang maputi ang laman sa pinakamakapal na parte at madali itong matuklap sa tinidor (63°C sa loob kung may thermometer).",
+      "Hanguin at patuluin ang mantika. Kung may kalamansi, pigaan bago ihain.",
     ],
     [p("Mantika", "1 cup"), p("Asin", "1 tsp"), p("Paminta", "1/2 tsp")],
   ),
@@ -541,19 +502,16 @@ export const RECIPES: Recipe[] = [
     "Ginisang Repolyo at Manok",
     ings(
       ["Repolyo", "Cabbage", 0.5, "kg", "1/2 head"],
-      ["Chicken Breast", "Chicken Breast", 0.625, "kg", "1/2 kg"],
+      ["Chicken Breast", "Chicken Breast", 0.5, "kg", "1/2 kg"],
       ["Carrots", "Carrots", 0.1, "kg", "1 pc"],
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa katamtamang apoy.",
-      "Ihalo ang hinimay o hiniwang manok sa kawali.",
-      "Idagdag ang patis o toyo para sumipsip ang lasa sa karne.",
-      "Ihulog ang hiniwang repolyo kapag luto na ang manok.",
-      "Lagyan ng kaunting tubig o sabaw ng manok kung gusto ng basa.",
-      "Haluin nang mabilis para magpantay ang luto ng gulay.",
-      "Patayin ang apoy habang medyo malutong pa ang repolyo.",
+      "Hiwain nang manipis ang manok at karot. Hiwain nang pahaba ang repolyo.",
+      "Igisa ang sibuyas at bawang sa mantika. Idagdag ang manok at haluin hanggang bahagyang magkulay ang mga hiwa.",
+      "Ilagay ang karot, patis at kaunting tubig. Takpan at pakuluan nang marahan hanggang umabot sa 74°C ang pinakamakapal na hiwa ng manok.",
+      "Ihalo ang repolyo at paminta. Lutuin nang 2–3 minuto para bahagyang malutong pa ang repolyo.",
     ],
     [p("Patis", "1 tbsp"), p("Tubig", "1/4 cup"), p("Mantika", "1 tbsp"), p("Paminta", "1/4 tsp")],
   ),
@@ -568,17 +526,15 @@ export const RECIPES: Recipe[] = [
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Hotdog", null, 2, "pcs", "2 pcs", true, 10],
-      ["Elbow macaroni", null, 1, "pcs", "1 pack", false, 26.1],
-      ["Evaporated milk", null, 1, "pcs", "1 can", false, 20.25],
+      ["Elbow macaroni", null, 1, "pcs", "1 pack"],
+      ["Evaporated milk", null, 1, "pcs", "1 can"],
     ),
     [
-      "Igisa ang bawang, sibuyas, at hinimay na manok sa mantikilya.",
-      "Idagdag ang hiniwang hotdog at atay ng manok sa gisa.",
-      "Ibuhos ang sabaw ng manok at hayaang kumulo nang malakas.",
-      "Ihulog ang macaroni pasta at lutuin hanggang sa lumambot ito.",
-      "Idagdag ang carrots at repolyo sa kumukulong sabaw.",
-      "Ibuhos ang evaporada o gatas para maging maputi at malinamnam.",
-      "Timplahan ng asin at paminta bago hanguin sa kalan.",
+      "Pakuluan ang manok sa tubig hanggang umabot sa 74°C ang gitna. Hanguin, palamigin nang bahagya at himayin. Itabi ang pinagpakuluan.",
+      "Painitin ang margarine sa kaldero. Igisa ang sibuyas, bawang, karot at kintsay. Kung pinili ang hotdog, hiwain at isabay sa gisa hanggang mainit ang loob.",
+      "Ibuhos ang pinagpakuluan at pakuluin. Idagdag ang macaroni at haluin paminsan-minsan. Sundin ang oras sa pakete.",
+      "Ibalik ang manok at ilagay ang hiniwang repolyo sa huling 2–3 minuto ng pagluto ng macaroni.",
+      "Kapag malambot na ang macaroni, ibuhos ang evaporated milk. Painitin sa mahinang apoy at timplahan ng patis at paminta. Dagdagan ng tubig kung masyadong malapot.",
     ],
     [
       p("Tubig", "6 cups"),
@@ -601,13 +557,11 @@ export const RECIPES: Recipe[] = [
       ["Ground Pork", "Pork Picnic Shoulder (Kasim)", 0.25, "kg", "1/4 kg", true],
     ),
     [
-      "Ibabad ang hiwang ampalaya sa tubig na may asin para mabawasan ang pait.",
-      "Igisa ang bawang, sibuyas, at kamatis sa mainit na mantika.",
-      "Ihalo ang karneng baboy o hipon at igisa nang bahagya.",
-      "Pigain ang ampalaya bago ihulog sa ginisang rekado.",
-      "Iwasang haluin agad para hindi lumabas ang pait ng gulay.",
-      "Ibuhos ang binating itlog sa ibabaw ng ampalaya pagkatapos ng ilang minuto.",
-      "Haluin nang dahan-dahan hanggang sa maluto ang itlog bago hanguin.",
+      "Hatiin ang ampalaya, kayurin ang buto at puting gitna, saka hiwain nang manipis. Para bawasan ang pait, ibabad sa tubig na may asin nang 10 minuto, banlawan at patuluin.",
+      "Igisa ang sibuyas, bawang at kamatis sa mantika hanggang lumambot ang kamatis.",
+      "Kung pinili ang giniling na baboy, idagdag at durugin sa kawali. Lutuin hanggang umabot sa 71°C ang karne.",
+      "Ihalo ang ampalaya, patis at paminta. Igisa nang 3–5 minuto hanggang bahagyang lumambot ang ampalaya.",
+      "Ibuhos ang binating itlog. Haluin nang marahan hanggang tuluyang mamuo at maluto ang itlog.",
     ],
     [p("Patis", "1 tbsp"), p("Mantika", "1 tbsp"), p("Paminta", "1/4 tsp"), p("Asin", "1 tsp")],
   ),
@@ -616,24 +570,22 @@ export const RECIPES: Recipe[] = [
     "chicken-caldereta",
     "Chicken Caldereta",
     ings(
-      ["Chicken", "Chicken Leg Quarter", 0.625, "kg", "1/2 kg"],
+      ["Chicken", "Chicken Leg Quarter", 0.5, "kg", "1/2 kg"],
       ["Patatas", "White Potato", 0.3, "kg", "1-2 pcs"],
       ["Carrots", "Carrots", 0.1, "kg", "1 pc"],
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Bell pepper", "Bell Pepper (Red)", 0.125, "kg", "1 pc", true],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
-      ["Liver spread", null, 1, "pcs", "1 can", false, 24.35],
-      ["Grated cheese", null, 1, "pcs", "1 pack", true, 17.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
+      ["Liver spread", null, 1, "pcs", "1 can"],
+      ["Grated cheese", null, 1, "pcs", "1 pack", true],
     ),
     [
-      "Iprito ang patatas at carrots sa mainit na mantika bago itabi.",
-      "Igisa ang bawang at sibuyas sa parehong kawali.",
-      "Idagdag ang manok at lutuin hanggang sa mag-iba ang kulay nito.",
-      "Ibuhos ang tomato sauce at kaunting tubig para lumambot ang karne.",
-      "Ihalo ang liver spread o dinurog na atay para lumapot ang sarsa.",
-      "Ihulog ang piniritong patatas, carrots, at hiniwang bell pepper.",
-      "Timplahan ng keso, asin, at paminta bago patayin ang apoy.",
+      "Igisa ang sibuyas at bawang sa mantika. Idagdag ang manok at baliktarin para bahagyang magkulay sa magkabilang gilid.",
+      "Ibuhos ang tomato sauce, tubig at patis. Takpan at pakuluan sa mahinang apoy nang mga 15 minuto.",
+      "Ihalo ang liver spread, patatas at karot. Ituloy ang pagluto hanggang malambot ang gulay at umabot sa 74°C ang pinakamakapal na laman ng manok. Sukatin sa laman na malayo sa buto.",
+      "Timplahan ng paminta at dagdagan ng siling labuyo ayon sa gustong anghang. Kung pinili ang hiniwang bell pepper, isama sa huling 2 minuto.",
+      "Kung pinili ang keso, ihalo ito sa mainit na sarsa hanggang matunaw.",
     ],
     [
       p("Siling labuyo", "2 pcs"),
@@ -657,13 +609,10 @@ export const RECIPES: Recipe[] = [
       ["Mais", null, 1, "pcs", "1 pc", true, 25],
     ),
     [
-      "Pakuluan ang karne ng baka sa tubig kasama ang sibuyas at pamintang buo.",
-      "Tanggalin ang mga dumi na lumulutang sa sabaw gamit ang kutsara.",
-      "Lutuin sa mahinang apoy hanggang sa matanggal ang tigas ng baka.",
-      "Ihulog ang patatas at mais kapag malambot na ang karne.",
-      "Timplahan ng asin o patis para sa sapat na alat.",
-      "Idagdag ang pechay at repolyo sa huling bahagi ng pagluluto.",
-      "Takpan ang kaldero at patayin ang apoy para maluto sa singaw.",
+      "Hiwain ang baka sa malalaking piraso. Ilagay sa kalderong may tubig, pakuluan at sandukin ang bumubulang latak.",
+      "Ilagay ang sibuyas, bawang at pamintang buo. Takpan at pakuluan sa mahinang apoy hanggang madaling tusukin ng tinidor ang baka. Dagdagan ng tubig kung kumokonti ang sabaw.",
+      "Idagdag ang patatas at, kung pinili, ang hiniwang mais. Pakuluan hanggang malambot ang patatas. Timplahan ng patis at asin paunti-unti.",
+      "Ilagay ang repolyo at, kung napili, ang pechay. Lutuin nang 1–3 minuto hanggang lumambot ang mga dahon.",
     ],
     [p("Tubig", "6 cups"), p("Pamintang buo", "1 tbsp"), p("Patis", "2 tbsp"), p("Asin", "1 tsp")],
   ),
@@ -679,16 +628,13 @@ export const RECIPES: Recipe[] = [
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Luya", "Ginger", 0.04, "kg", "1 piraso", true],
       ["Siling haba", "Chilli (Green)", 0.02, "kg", "1-2 pcs", true],
-      ["Gata", null, 1, "pcs", "1 pack", false, 35.75],
+      ["Gata", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa kaunting mantika.",
-      "Ihalo ang baboy o hipon at lutuin hanggang sa mag-iba ang kulay.",
-      "Ibuhos ang pangalawang piga ng gata at pakuluan nang dahan-dahan.",
-      "Idagdag ang kalabasa at lutuin hanggang sa medyo lumambot.",
-      "Ihulog ang sitaw sa kawali kasama ang sili kung gusto ng anghang.",
-      "Ibuhos ang makapal na kakang gata sa ibabaw ng mga gulay.",
-      "Timplahan ng asin o bagoong at hayaang lumapot ang gata.",
+      "Igisa ang sibuyas at bawang sa mantika. Kung pinili ang luya, hiwain ito at isabay sa gisa.",
+      "Idagdag ang manipis na hiwa ng baboy at ang patis. Lagyan ng tubig, takpan at pakuluan nang mahina hanggang lumambot ang baboy. Dagdagan ng kaunting tubig kung natutuyo.",
+      "Ibuhos ang gata at ilagay ang kalabasang hiniwa sa maliliit na piraso. Pakuluan nang marahan hanggang magsimulang lumambot ang kalabasa.",
+      "Ilagay ang sitaw at paminta. Kung pinili ang siling haba, isabay ito. Lutuin hanggang lumambot ang sitaw at madaling tusukin ang kalabasa.",
     ],
     [
       p("Patis", "1 tbsp"),
@@ -709,13 +655,10 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa mainit na mantika.",
-      "Idagdag ang hiwang baboy at igisa hanggang sa pumula ang gilid.",
-      "Ibuhos ang kaunting toyo o patis para sa dagdag na lasa.",
-      "Lagyan ng kaunting tubig at pakuluan para lumambot ang karne.",
-      "Ihulog ang matitigas na tangkay ng pechay sa kawali.",
-      "Idagdag ang dahon ng pechay kapag medyo luto na ang tangkay.",
-      "Hanguin agad para hindi overcook ang mga dahon.",
+      "Hugasan ang pechay at paghiwalayin ang tangkay at dahon. Hiwain nang manipis ang baboy.",
+      "Igisa ang sibuyas, bawang at kamatis sa mantika. Kapag malambot na ang kamatis, idagdag ang baboy at haluin hanggang bahagyang magkulay.",
+      "Ibuhos ang patis, paminta at kaunting tubig. Takpan at pakuluan sa mahinang apoy hanggang lumambot ang baboy. Dagdagan ng tubig kung natutuyo.",
+      "Ihalo ang tangkay ng pechay. Pagkaraan ng 1–2 minuto, idagdag ang dahon at lutuin hanggang malanta.",
     ],
     [p("Patis", "1 tbsp"), p("Tubig", "1/4 cup"), p("Mantika", "1 tbsp"), p("Paminta", "1/4 tsp")],
   ),
@@ -732,13 +675,10 @@ export const RECIPES: Recipe[] = [
       ["Luya", "Ginger", 0.04, "kg", "1 piraso", true],
     ),
     [
-      "Igisa ang bawang at sibuyas sa mainit na mantika.",
-      "Ihalo ang hiniwang manok at gisaing mabuti hanggang sa mag-brown.",
-      "Idagdag ang patis para lumasa nang husto sa manok.",
-      "Ibuhos ang kaunting tubig at pakuluan para lumambot ang karne.",
-      "Ihulog ang hiniwang sayote sa kumukulong sabaw.",
-      "Takpan ang kawali at lutuin sa katamtamang apoy ng ilang minuto.",
-      "Hanguin kapag malambot na ang sayote pero may kaunting renyo pa.",
+      "Balatan ang sayote, alisin ang buto at hiwain nang pantay. Gamitin ang manok na hiniwa sa mga pirasong pang-ulam.",
+      "Igisa ang sibuyas, bawang at kamatis sa mantika hanggang lumambot ang kamatis. Isabay ang hiniwang luya kung pinili.",
+      "Idagdag ang manok at haluin hanggang bahagyang magkulay. Lagyan ng patis, paminta at tubig. Takpan at pakuluan sa mahinang apoy nang mga 15 minuto.",
+      "Idagdag ang sayote at ituloy ang pagluto hanggang madaling tusukin ang gulay at umabot sa 74°C ang pinakamakapal na laman ng manok. Sukatin sa laman na malayo sa buto.",
     ],
     [p("Patis", "1 tbsp"), p("Tubig", "1/2 cup"), p("Mantika", "1 tbsp"), p("Paminta", "1/4 tsp")],
   ),
@@ -754,13 +694,10 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa mainit na mantika.",
-      "Idagdag ang hiniwang karne ng baboy at lutuin hanggang sa mag-iba ang kulay.",
-      "Buhusan ng kaunting patis para sumipsip ang alat sa karne.",
-      "Ihulog ang hiwang sayote kapag medyo malambot na ang baboy.",
-      "Lagyan ng kaunting tubig para maging masabaw ang gulay.",
-      "Takpan ang kawali at hayaang kumulo sa katamtamang apoy.",
-      "Hanguin kapag malambot na ang sayote pero malutong pa nang kaunti.",
+      "Balatan ang sayote, alisin ang buto at hiwain nang pantay. Hiwain nang manipis ang kasim.",
+      "Igisa ang sibuyas, bawang at kamatis sa mantika. Kapag malambot na ang kamatis, idagdag ang baboy at haluin hanggang bahagyang magkulay.",
+      "Lagyan ng patis, paminta at tubig. Takpan at pakuluan sa mahinang apoy hanggang lumambot ang baboy. Dagdagan ng kaunting tubig kung natutuyo.",
+      "Idagdag ang sayote at lutuin nang 5–8 minuto hanggang madaling tusukin ang gulay at buo pa ang hiwa.",
     ],
     [p("Patis", "1 tbsp"), p("Tubig", "1/2 cup"), p("Mantika", "1 tbsp"), p("Paminta", "1/4 tsp")],
   ),
@@ -769,18 +706,15 @@ export const RECIPES: Recipe[] = [
     "pritong-manok",
     "Fried Chicken",
     ings(
-      ["Chicken", "Chicken Leg Quarter", 0.625, "kg", "1/2 kg"],
+      ["Chicken", "Chicken Leg Quarter", 0.5, "kg", "1/2 kg"],
       ["Kalamansi", "Calamansi", 0.04, "kg", "3-5 pcs", true],
       ["Itlog", "Chicken Egg (White Medium)", 1, "pcs", "1 pc", true],
     ),
     [
-      "I-marinate ang manok sa patis, calamansi, at paminta ng kalahating oras.",
-      "Ipagpag ang manok sa harina na may kaunting asin at paminta.",
-      "Painitin ang maraming mantika sa malalim na kawali hanggang sa uminit nang husto.",
-      "Ihulog ang manok nang dahan-dahan sa mainit na mantika.",
-      "Iprito sa katamtamang apoy para maluto pati ang loob ng karne.",
-      "Baligtarin ang manok kapag naging brown at malutong na ang balat.",
-      "Hanguin at patuluin ang labis na mantika bago ihain.",
+      "Gamitin ang manok na hiniwa sa mga pirasong pang-ulam. Ibabad sa toyo at paminta sa refrigerator nang 30 minuto. Kung pinili ang kalamansi, pigain sa timpla.",
+      "Patuluin ang manok at itapon ang pinagbabaran. Paghaluin ang harina at kaunting asin. Kung pinili ang itlog, batihin at isawsaw muna rito ang manok. Balutin sa harina at ipagpag ang sobra.",
+      "Painitin ang mantika sa malalim na kawali sa katamtamang apoy. Iprito ang manok nang ilang piraso bawat salang. Baligtarin kapag malutong at kulay ginto na ang ilalim.",
+      "Hanguin kapag umabot sa 74°C ang pinakamakapal na laman, malayo sa buto. Patuluin sa salaan.",
     ],
     [
       p("Toyo", "3 tbsp"),
@@ -802,13 +736,10 @@ export const RECIPES: Recipe[] = [
       ["Carrots", "Carrots", 0.1, "kg", "1 pc", true],
     ),
     [
-      "I-marinate ang hiniwang baka sa toyo, cornstarch, at kaunting asukal.",
-      "I-blanch ang broccoli sa kumukulong tubig ng isang minuto sabay hango sa malamig na tubig.",
-      "Igisa ang bawang at luya sa kawali gamit ang kaunting mantika.",
-      "Idagdag ang baka at igisa nang mabilis sa malakas na apoy hanggang sa mag-iba ang kulay.",
-      "Ibuhos ang oyster sauce at kaunting tubig para sa sarsa.",
-      "Ihulog ang broccoli at haluin nang mabilis para mag-isang minuto.",
-      "Hanguin agad para hindi ma-overcook ang gulay at baka.",
+      "Hiwain nang manipis ang baka nang pahalang sa hibla. Pakuluan sa mahinang apoy sa sapat na tubig hanggang madaling tusukin ng tinidor. Hanguin at magtabi ng kaunting pinagpakuluan.",
+      "Tunawin ang cornstarch sa kaunting malamig na tubig. Ihalo sa itinabing sabaw kasama ng toyo, oyster sauce, asukal at paminta.",
+      "Igisa ang sibuyas at bawang sa mantika. Kung pinili ang karot, hiwain nang manipis at igisa nang 1 minuto. Idagdag ang broccoli at haluin nang mga 2 minuto.",
+      "Ibalik ang baka at ibuhos ang sarsa. Haluin habang kumukulo hanggang kumapal ang sarsa at bahagyang malutong pa ang broccoli. Tikman bago dagdagan ng asin.",
     ],
     [
       p("Oyster sauce", "3 tbsp"),
@@ -833,13 +764,10 @@ export const RECIPES: Recipe[] = [
       ["Pork", "Pork Picnic Shoulder (Kasim)", 0.25, "kg", "1/4 kg", true],
     ),
     [
-      "Igisa ang bawang at sibuyas sa mainit na mantika.",
-      "Ihalo ang giniling na baboy o hipon at lutuin hanggang sa mag-iba ang kulay.",
-      "Idagdag ang patis para sa tamang alat ng gisa.",
-      "Ihulog ang hiniwang upo sa kawali.",
-      "Takpan ang kawali at hayaang kusang lumabas ang sabaw ng upo.",
-      "Pakuluan sa katamtamang apoy hanggang sa lumambot ang gulay.",
-      "Hanguin habang medyo malinaw na ang kulay ng upo.",
+      "Balatan ang upo at hiwain sa maliliit na piraso. Kung malaki at matigas ang mga buto, alisin ang mga ito.",
+      "Igisa ang sibuyas, bawang at kamatis sa mantika hanggang malambot ang kamatis.",
+      "Kung pinili ang baboy, hiwain ito nang manipis at idagdag sa gisa. Lagyan ng kaunting tubig at pakuluan sa mahinang apoy hanggang lumambot ang karne.",
+      "Idagdag ang upo, patis at paminta. Takpan at lutuin hanggang bahagyang luminaw at madaling tusukin ang upo. Dagdagan ng kaunting tubig kung natutuyo ang kawali.",
     ],
     [p("Patis", "1 tbsp"), p("Tubig", "1/2 cup"), p("Mantika", "1 tbsp"), p("Paminta", "1/4 tsp")],
   ),
@@ -854,16 +782,13 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Siling haba", "Chilli (Green)", 0.02, "kg", "1-2 pcs", true],
-      ["Gata", null, 1, "pcs", "1 pack", false, 35.75],
+      ["Gata", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Iprito nang bahagya ang tilapia para hindi madurog sa gata.",
-      "Igisa ang luya, bawang, at sibuyas sa kawali.",
-      "Ibuhos ang pangalawang piga ng gata at pakuluan nang dahan-dahan.",
-      "Idagdag ang sili, pechay, o talong sa kumukulong sabaw.",
-      "Ihanay ang piniritong tilapia sa ibabaw ng mga gulay.",
-      "Ibuhos ang makapal na kakang gata para maging malinamnam.",
-      "Timplahan ng asin o patis at hayaang lumapot ang sarsa bago hanguin.",
+      "Ipalinis at ipakaliskis ang tilapia. Ilatag ang hiniwang sibuyas, bawang at luya sa kawali, saka ipatong ang isda.",
+      "Ibuhos ang suka at tubig, saka timplahan ng asin at paminta. Takpan at pakuluan sa mahinang apoy nang mga 5 minuto.",
+      "Ibuhos ang gata at idagdag ang siling haba kung pinili. Pakuluan nang marahan at sandukan ng gata ang ibabaw ng isda paminsan-minsan.",
+      "Idagdag ang pechay sa huling ilang minuto at lutuin hanggang lumambot ang gulay. Luto na ang isda kapag umabot sa 63°C ang laman o maputi na ang gitna at madali itong matuklap sa tinidor.",
     ],
     [
       p("Suka", "2 tbsp"),
@@ -882,13 +807,11 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo", true],
     ),
     [
-      "Linisin ang bangus at hiwain sa gitna para maging butterfly cut.",
-      "I-marinate ang bangus sa suka, maraming bawang, asin, at paminta.",
-      "Painitin ang sapat na mantika sa kawali sa katamtamang apoy.",
-      "Iprito ang bangus na nakaharap muna ang bahagi ng laman sa ilalim.",
-      "Baligtarin kapag naging brown at malutong na ang laman ng isda.",
-      "Lutuin ang bahagi ng balat hanggang sa maging crispy ito.",
-      "Hanguin at patuluin ang mantika bago isawsaw sa suka na may sili.",
+      "Ipalinis at ipabuka ang bangus nang pahaba. Kung malaki, hatiin para magkasya sa kawali.",
+      "Timplahan ng toyo, paminta at kaunting asin. Ibabad sa ref nang 15–30 minuto. Itapon ang pinagbabaran at punasan ang isda hanggang tuyong-tuyo ang ibabaw bago iprito.",
+      "Painitin ang mantika sa katamtamang apoy. Ilagay ang bangus na nakababa muna ang laman. Baligtarin kapag malutong at kulay ginto na ang ilalim.",
+      "Hanguin kapag umabot sa 63°C ang laman o kapag maputi na ang gitna at madaling matuklap sa tinidor. Patuluin sa salaan.",
+      "Kung pinili ang bawang, tadtarin, iprito sandali sa natirang mantika at ibudbod. Pigaan ng kalamansi kung pinili.",
     ],
     [p("Toyo", "3 tbsp"), p("Paminta", "1/2 tsp"), p("Asin", "1/2 tsp"), p("Mantika", "1 cup")],
   ),
@@ -904,13 +827,10 @@ export const RECIPES: Recipe[] = [
       ["Itlog", "Chicken Egg (White Medium)", 2, "pcs", "1-2 pcs"],
     ),
     [
-      "Iprito ang tilapia hanggang sa maging malutong at kulay brown ang balat.",
-      "Igisa ang bawang, sibuyas, at maraming kamatis sa ibang kawali.",
-      "Pipisin ang mga kamatis habang ginigisa para lumabas ang katas nito.",
-      "Lagyan ng kaunting sabaw o tubig at timplahan ng patis at paminta.",
-      "Ibuhos ang binating itlog habang dahan-dahang hinahalo ang sarsa.",
-      "Ipatong ang piniritong tilapia sa ibabaw ng sarsa para sumipsip ang lasa.",
-      "Hanguin pagkatapos ng dalawang minutong pagkakaluto.",
+      "Patuyuin ang nilinis na tilapia at budburan ng asin. Iprito ang dalawang panig sa katamtamang apoy hanggang malutong ang balat at umabot sa 63°C ang laman. Hanguin at patuluin.",
+      "Magtira ng mga dalawang kutsaritang mantika sa kawali para sa bawat dalawang serving. Igisa ang sibuyas, bawang at kamatis hanggang madaling durugin ang kamatis gamit ang sandok.",
+      "Lagyan ng tubig, patis at paminta. Pakuluan nang marahan, saka ibuhos ang binating itlog. Haluin hanggang tuluyang mamuo at maluto ang itlog.",
+      "Ibalik ang tilapia at sandukan ng sarsa. Painitin nang 1–2 minuto bago ihain.",
     ],
     [
       p("Tubig", "1/2 cup"),
@@ -925,18 +845,15 @@ export const RECIPES: Recipe[] = [
     "pritong-galunggong",
     "Fried Galunggong",
     ings(
-      ["Galunggong", "Galunggong", 0.625, "kg", "1/2 kg"],
+      ["Galunggong", "Galunggong", 0.5, "kg", "1/2 kg"],
       ["Kalamansi", "Calamansi", 0.025, "kg", "2-3 pcs", true],
       ["Bawang", "Garlic", 0.025, "kg", "3-4 cloves", true],
     ),
     [
-      "Linisin ang galunggong at tanggalin ang hasang pati bituka nito.",
-      "Budburan ng sapat na asin ang bawat isda sa magkabilang panig.",
-      "Painitin ang maraming mantika sa kawali hanggang sa umusok nang kaunti.",
-      "Iprito ang galunggong nang dahan-dahan sa mainit na mantika.",
-      "Lutuin hanggang sa maging tuyo at napakalutong ng balat nito.",
-      "Baligtarin ang isda para maluto nang pantay ang kabilang gilid.",
-      "Hanguin at patuluin ang labis na mantika sa strainer.",
+      "Ipalinis ang galunggong at patuyuin ang balat. Budburan ng asin at paminta.",
+      "Painitin ang mantika sa katamtamang apoy. Iprito nang ilang piraso bawat salang para maluwag ang kawali.",
+      "Baligtarin kapag malutong na ang ilalim. Hanguin kapag malutong na ang dalawang panig at umabot sa 63°C ang laman, o kapag maputi na ito at madaling matuklap sa tinidor.",
+      "Patuluin sa salaan. Kung pinili ang bawang, tadtarin, iprito sandali sa natirang mantika at ibudbod. Ihain na may kalamansi kung pinili.",
     ],
     [p("Asin", "1 tsp"), p("Paminta", "1/2 tsp"), p("Mantika", "1 cup")],
   ),
@@ -952,13 +869,10 @@ export const RECIPES: Recipe[] = [
       ["Itlog", "Chicken Egg (White Medium)", 2, "pcs", "1-2 pcs"],
     ),
     [
-      "Iprito muna ang galunggong hanggang sa maging luto at crispy.",
-      "Igisa ang bawang, sibuyas, at maraming hiniwang kamatis sa kawali.",
-      "Lutuin ang kamatis hanggang sa madurog at maging malapot ang sarsa.",
-      "Ibuhos ang kaunting sabaw ng tubig at timplahan ng patis.",
-      "Ihalo ang binating itlog habang dahan-dahang pinapaikot sa kawali.",
-      "Ilagay ang piniritong galunggong sa ibabaw ng sarsa.",
-      "Hayaang kumulo ng isang minuto bago hanguin at ihain.",
+      "Patuyuin ang nilinis na galunggong at budburan ng kaunting asin. Iprito sa katamtamang init. Baligtarin kapag madaling maangat at hanguin kapag madaling matuklap sa tinidor ang laman.",
+      "Magtira ng mga dalawang kutsaritang mantika sa kawali para sa bawat dalawang serving. Igisa ang bawang, sibuyas at tinadtad na kamatis. Durugin ang kamatis kapag malambot na.",
+      "Dagdagan ng kaunting tubig, patis at paminta. Pagkulo, ibuhos nang manipis ang binating itlog at hayaang mamuo bago dahan-dahang haluin.",
+      "Ibalik ang galunggong at sandukan ng sarsa. Hanguin kapag mainit na ang isda at luto na ang itlog.",
     ],
     [
       p("Tubig", "1/2 cup"),
@@ -978,13 +892,10 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.025, "kg", "3-4 cloves", true],
     ),
     [
-      "Linisin ang isdang tamban at tanggalin ang kaliskis nito.",
-      "Asinan nang mabuti ang loob at labas ng bawat isda.",
-      "Painitin ang sapat na mantika sa kawali para sa pagpiprito.",
-      "Iprito ang tamban nang katamtamang apoy para hindi agad masunog.",
-      "Baligtarin kapag naging kulay ginto at malutong na ang ilalim.",
-      "Lutuin ang kabilang bahagi hanggang sa maging crispy ang balat.",
-      "Hanguin at patuluin ang mantika sa strainer bago ihain.",
+      "Alisin ang kaliskis at laman-loob ng tamban kung hindi pa ito nalinis sa palengke. Patuyuin at budburan ng kaunting asin at paminta.",
+      "Painitin ang mantika sa katamtamang apoy. Ilatag ang isda sa iisang patong. Magprito nang dalawang salang kung masikip ang kawali.",
+      "Baligtarin kapag madaling maangat ang balat. Sa maliliit na tamban, simulang silipin pagkalipas ng 2–3 minuto bawat panig. Hanguin kapag malutong ang balat at madaling matuklap ang laman sa may tinik.",
+      "Patuluin. Kung may piniling bawang, iprito ang manipis na hiwa bilang pang-ibabaw. Ihain ang kalamansi sa tabi kung kasama sa listahan.",
     ],
     [p("Asin", "1 tsp"), p("Paminta", "1/2 tsp"), p("Mantika", "1 cup")],
   ),
@@ -1001,13 +912,10 @@ export const RECIPES: Recipe[] = [
       ["Carrots", "Carrots", 0.1, "kg", "1 pc", true],
     ),
     [
-      "Igisa ang bawang, sibuyas, at giniling na baboy sa kawali.",
-      "Idagdag ang pinong patatas at carrots at lutuin hanggang sa lumambot.",
-      "Timplahan ng asin at paminta bago patayin ang apoy at palamigin nang bahagya.",
-      "Batihin ang mga itlog sa isang mangkok kasama ang ginisang karne.",
-      "Painitin ang kaunting mantika sa malawak na kawali.",
-      "Ibuhos ang sapat na dami ng pinaghalong itlog at karne.",
-      "Baligtarin nang dahan-dahan gamit ang sandok kapag luto na ang ilalim bago hanguin.",
+      "Igisa ang sibuyas at bawang sa isang kutsaritang mantika para sa bawat dalawang serving. Kung may patatas o karot sa listahan, tadtarin nang maliit at isabay sa gisa.",
+      "Ilagay ang giniling na baboy, asin at paminta. Durugin ang mga buo habang hinahalo. Lutuin hanggang matuyo ang katas, malambot ang gulay at umabot sa 71°C ang karne. Hanguin at palamigin sandali.",
+      "Batihin ang mga itlog at ihalo ang giniling. Magdagdag ng kaunting mantika sa parehong kawali at ilagay ang timpla nang tig-isang maliit na sandok.",
+      "Patagin nang bahagya. Baligtarin kapag buo na ang ilalim, saka lutuin ang kabilang panig hanggang wala nang basang itlog sa gitna.",
     ],
     [p("Mantika", "4 tbsp"), p("Asin", "1 tsp"), p("Paminta", "1/2 tsp")],
   ),
@@ -1022,20 +930,17 @@ export const RECIPES: Recipe[] = [
       ["Itlog", "Chicken Egg (White Medium)", 1, "pcs", "1 pc", true],
     ),
     [
-      "I-marinate ang pork chop sa toyo, calamansi, at paminta ng isang oras.",
-      "Ipagpag ang karne sa harina kung gusto mo ng may kaunting balot.",
-      "Painitin ang sapat na mantika sa kawali sa katamtamang apoy.",
-      "Iprito ang pork chop nang dahan-dahan para maluto hanggang sa loob.",
-      "Baligtarin ang karne kapag naging kulay brown na ang gilid nito.",
-      "Lutuin ang kabilang panig hanggang sa maging pantay ang kulay.",
-      "Hanguin at patuluin ang labis na mantika bago ihain sa mesa.",
+      "Patuyuin ang pork chop. Pahiran ng kaunting toyo at paminta. Kung pinili ang bawang o kalamansi, isama sa timpla at ilagay sa ref habang inihahanda ang panapal.",
+      "Patuluin ang karne. Kung may itlog, isawsaw muna sa binating itlog. Lagyan ng kurot ng asin ang breadcrumbs at idiin dito ang magkabilang panig ng chop.",
+      "Painitin ang manipis na patong ng mantika sa katamtamang apoy. Iprito hanggang ginintuang kayumanggi ang ilalim, saka baligtarin. Hinaan kung mabilis umitim ang panapal.",
+      "Hanguin kapag 63°C na ang gitna ng karne, malayo sa buto. Ipahinga nang 3 minuto bago hiwain.",
     ],
     [
       p("Toyo", "3 tbsp"),
       p("Paminta", "1/2 tsp"),
       p("Asin", "1/2 tsp"),
       p("Breadcrumbs", "1/2 cup"),
-      p("Mantika", "1 cup"),
+      p("Mantika", "3 tbsp"),
     ],
   ),
 
@@ -1048,30 +953,25 @@ export const RECIPES: Recipe[] = [
       ["Kalamansi", "Calamansi", 0.025, "kg", "2-3 pcs", true],
     ),
     [
-      "I-marinate ang liempo sa toyo, calamansi, bawang, at paminta ng isang oras.",
-      "Painitin ang sapat na mantika sa kawali sa katamtamang apoy.",
-      "Ilagay ang liempo nang dahan-dahan sa mainit na mantika.",
-      "Iprito ang karne hanggang sa maging kulay brown ang ilalim.",
-      "Baligtarin ang liempo para maluto nang pantay ang kabilang panig.",
-      "Hanguin at patuluin ang mantika bago hiwain at ihain.",
+      "Hiwain ang liempo nang mga 1 cm ang kapal. Pahiran ng toyo at paminta, at kurot ng asin kung kailangan. Idagdag ang dinikdik na bawang o kalamansi kung pinili.",
+      "Patuluin at tapikin para matuyo ang ibabaw. Ilatag sa kawaling may manipis na pahid ng mantika. Lutuin sa katamtamang apoy para unti-unting lumabas ang sariling mantika.",
+      "Baligtarin kapag kayumanggi na ang ilalim. Hanguin kapag malutong ang mga gilid at 63°C na ang gitna ng pinakamakapal na hiwa. Ipahinga nang 3 minuto bago ihain.",
     ],
-    [p("Toyo", "3 tbsp"), p("Paminta", "1/2 tsp"), p("Asin", "1/2 tsp"), p("Mantika", "1 cup")],
+    [p("Toyo", "3 tbsp"), p("Paminta", "1/2 tsp"), p("Asin", "1/2 tsp"), p("Mantika", "1 tsp")],
   ),
 
   recipe(
     "pritong-pakpak-ng-manok",
     "Fried Chicken Wings",
     ings(
-      ["Chicken Wings", "Chicken Wing", 0.625, "kg", "1/2 kg"],
+      ["Chicken Wings", "Chicken Wing", 0.5, "kg", "1/2 kg"],
       ["Kalamansi", "Calamansi", 0.04, "kg", "3-5 pcs", true],
     ),
     [
-      "I-marinate ang chicken wings sa asin, paminta, at kaunting bawang.",
-      "Ipagpag ang bawat pakpak sa harina para maging malutong ang balat.",
-      "Painitin ang sapat na mantika para sa deep fry sa katamtamang apoy.",
-      "Iprito ang mga pakpak ng manok nang dahan-dahan.",
-      "Baligtarin kapag naging kulay ginto at malutong na ang balat.",
-      "Hanguin at patuluin ang labis na mantika sa strainer.",
+      "Paghiwalayin ang pakpak sa kasukasuan para pantay ang luto. Ihalo sa toyo, dinikdik na bawang at paminta. Kung may kalamansi, idagdag ang katas. Takpan at ibabad sa ref nang 20 minuto.",
+      "Patuluin ang mga piraso. Lagyan ng kurot ng asin ang harina, balutin nang manipis ang pakpak at ipagpag ang sobra. Itapon ang pinagbabaran at harinang nadikitan ng hilaw na manok.",
+      "Painitin ang mantika sa katamtamang apoy at iprito nang ilang piraso bawat salang. Baligtarin paminsan-minsan. Simulang suriin pagkalipas ng 10 minuto. Mas matagal ang malalaking piraso.",
+      "Hanguin kapag ginintuang kayumanggi at 74°C na ang karne sa pinakamakapal na bahagi, malayo sa buto. Patuluin bago ihain.",
     ],
     [
       p("Toyo", "3 tbsp"),
@@ -1094,13 +994,10 @@ export const RECIPES: Recipe[] = [
       ["Itlog", "Chicken Egg (White Medium)", 2, "pcs", "2 pcs", true],
     ),
     [
-      "I-marinate ang karne ng baboy sa toyo, bawang, at paminta.",
-      "Igisa ang maraming bawang sa kaunting mantika hanggang sa bumango.",
-      "Idagdag ang baboy kasama ang marinade at gisaing mabuti.",
-      "Ibuhos ang tubig at ilagay ang dahon ng laurel at pamintang buo.",
-      "Pakuluan sa mahinang apoy hanggang sa lumambot nang husto ang karne.",
-      "Idagdag ang suka at hayaang kumulo nang hindi hinahalo ng ilang minuto.",
-      "Lutuin hanggang sa mabawasan ang sabaw at lumapot ang sarsa.",
+      "Hiwain ang baboy sa magkakaparehong piraso. Igisa ang bawang at sibuyas sa kaunting mantika, saka idagdag ang baboy at hayaang bahagyang magkulay.",
+      "Ilagay ang suka, laurel at pamintang buo. Pakuluin sandali, idagdag ang toyo paunti-unti at sabawan ng tubig hanggang halos matakpan ang karne.",
+      "Takpan at pakuluan sa mahinang apoy hanggang madaling tusukin ang baboy, karaniwang 35–50 minuto depende sa hiwa. Kung may patatas, idagdag sa huling 12–15 minuto.",
+      "Kung may kasamang itlog, ilaga hanggang matigas ang pula, balatan at idagdag sa sarsa. Alisin ang takip at pakuluin hanggang sa gusto mong lapot. Tikman bago magdagdag ng asukal o asin.",
     ],
     [
       p("Toyo", "1/2 cup"),
@@ -1125,16 +1022,13 @@ export const RECIPES: Recipe[] = [
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Bell pepper", "Bell Pepper (Red)", 0.125, "kg", "1 pc", true],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa mainit na mantika.",
-      "Idagdag ang karne ng baboy at igisa hanggang sa mag-iba ang kulay.",
-      "Ibuhos ang tomato sauce at kaunting patis o toyo para sa lasa.",
-      "Lagyan ng tubig at pakuluan hanggang sa lumambot ang karne.",
-      "Ihulog ang patatas, carrots, at bell pepper sa kawali.",
-      "Timplahan ng kaunting asukal, asin, at paminta ayon sa iyong panlasa.",
-      "Hanguin kapag lumapot na ang sarsa at malambot na ang mga gulay.",
+      "Hiwain ang baboy, patatas at karot sa magkakaparehong subo. Igisa ang sibuyas, bawang at kamatis sa kaunting mantika hanggang lumambot ang kamatis.",
+      "Idagdag ang baboy at haluin hanggang bahagyang magkulay. Ihalo ang tomato sauce, toyo at laurel. Dagdagan ng tubig hanggang halos matakpan ang karne.",
+      "Takpan at pakuluan sa mahinang apoy hanggang halos malambot na ang baboy, mga 35–45 minuto depende sa hiwa. Idagdag ang patatas at karot at lutuin pa nang 10–15 minuto, hanggang madaling tusukin.",
+      "Kung may bell pepper, isabay sa huling 2 minuto. Timplahan ng paminta at patis kung kailangan.",
     ],
     [
       p("Toyo", "2 tbsp"),
@@ -1157,16 +1051,13 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Bell pepper", "Bell Pepper (Red)", 0.125, "kg", "1 pc", true],
       ["Kamatis", "Tomato", 0.14, "kg", "1-2 pcs", true],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Igisa ang bawang at sibuyas sa kaunting mantika.",
-      "Ihalo ang baka at igisa hanggang sa mawala ang pagkapula ng karne.",
-      "Ibuhos ang tomato sauce, toyo, at sapat na tubig para sa sabaw.",
-      "Pakuluan sa mahinang apoy nang matagal hanggang sa lumambot ang baka.",
-      "Ihulog ang patatas, carrots, at bell pepper kapag malambot na ang baka.",
-      "Timplahan ng kaunting lemon o calamansi para sa kaunting asim.",
-      "Hanguin kapag lumapot na ang sarsa ng mechado.",
+      "Hiwain ang baka nang mga 3 cm. Painitin ang kaunting mantika sa kaserola at papulahin ang mga piraso. Isunod ang sibuyas at bawang, pati ang kamatis kung pinili.",
+      "Ibuhos ang tomato sauce, toyo at tubig na halos tatakip sa karne. Idagdag ang laurel at pakuluin. Takpan at hinaan ang apoy.",
+      "Simulang tusukin ng tinidor pagkalipas ng isang oras. Kung matigas pa, dagdagan ng tubig kung kailangan at ituloy ang mahinang pagkulo. Kapag halos malambot na, ilagay ang patatas at karot.",
+      "Lutuin pa nang 10–15 minuto hanggang malambot ang gulay at karne. Kung may bell pepper, isama sa huling 2 minuto. Tikman bago dagdagan ng patis at paminta.",
     ],
     [
       p("Toyo", "2 tbsp"),
@@ -1187,18 +1078,15 @@ export const RECIPES: Recipe[] = [
       ["Carrots", "Carrots", 0.1, "kg", "1 pc"],
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
-      ["Liver spread", null, 1, "pcs", "1 can", false, 24.35],
-      ["Grated cheese", null, 1, "pcs", "1 pack", true, 17.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
+      ["Liver spread", null, 1, "pcs", "1 can"],
+      ["Grated cheese", null, 1, "pcs", "1 pack", true],
     ),
     [
-      "Iprito muna ang patatas at carrots sa mainit na mantika saka itabi.",
-      "Igisa ang bawang, sibuyas, at sili sa parehong kawali.",
-      "Idagdag ang baboy at lutuin hanggang sa mag-iba ang kulay nito.",
-      "Ibuhos ang tomato sauce at tubig para pampalambot sa karne.",
-      "Ihalo ang liver spread kapag malambot na ang karne para lumapot ang sarsa.",
-      "Idagdag ang piniritong patatas, carrots, bell pepper, at keso.",
-      "Pakuluan ng isa pang minuto bago hanguin at ihain.",
+      "Igisa ang sibuyas at bawang sa mantika. Isunod ang baboy na hiniwa sa maliliit na kubo at haluin hanggang bahagyang magkulay.",
+      "Ibuhos ang tomato sauce at tubig hanggang halos matakpan ang baboy. Takpan, hinaan ang apoy at lutuin nang mga 35–45 minuto o hanggang halos malambot na.",
+      "Idagdag ang patatas at karot. Pagkalipas ng mga 10–15 minuto, tusukin para tingnan kung malambot na. Tunawin ang liver spread sa isang sandok ng mainit na sarsa, saka ibalik sa kaserola.",
+      "Isama ang bell pepper at siling labuyo ayon sa gustong anghang. Pakuluin pa nang 2–3 minuto at timplahan ng patis at paminta. Kung pinili ang keso, ihalo bago patayin ang apoy.",
     ],
     [
       p("Bell pepper", "1 pc"),
@@ -1220,18 +1108,15 @@ export const RECIPES: Recipe[] = [
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Bawang", "Garlic", 0.04, "kg", "1 ulo"],
       ["Bell pepper", "Bell Pepper (Red)", 0.125, "kg", "1 pc", true],
-      ["Tomato sauce", null, 1, "pcs", "1 pack", false, 13.6],
-      ["Liver spread", null, 1, "pcs", "1 can", false, 24.35],
-      ["Grated cheese", null, 1, "pcs", "1 pack", true, 17.6],
+      ["Tomato sauce", null, 1, "pcs", "1 pack"],
+      ["Liver spread", null, 1, "pcs", "1 can"],
+      ["Grated cheese", null, 1, "pcs", "1 pack", true],
     ),
     [
-      "Pakuluan ang baka sa tubig hanggang sa matanggal ang tigas nito.",
-      "Igisa ang bawang, sibuyas, at sili sa hiwalay na kaldero.",
-      "Ihalo ang pinalambot na baka at gisaing mabuti kasama ng rekado.",
-      "Ibuhos ang tomato sauce at kaunting sabaw ng pinaglagaan ng baka.",
-      "Idagdag ang liver spread para maging malapot at malinamnam ang sarsa.",
-      "Ihulog ang patatas, carrots, bell pepper, at saging na saba.",
-      "Timplahan ng gadgaring keso bago patayin ang apoy.",
+      "Hiwain ang baka sa magkakaparehong subo. Papulahin sa kaunting mantika, idagdag ang sibuyas at bawang at igisa hanggang mabango.",
+      "Ibuhos ang tomato sauce at tubig na halos tatakip sa baka. Takpan at pakuluan sa mahinang apoy nang mga 60–90 minuto, o hanggang halos malambot. Dagdagan ng tubig kung natutuyo.",
+      "Idagdag ang patatas at karot. Lutuin hanggang madaling tusukin, mga 10–15 minuto. Ihalo ang liver spread sa kaunting mainit na sarsa at ibuhos sa kaserola.",
+      "Timplahan ng siling labuyo, patis at paminta. Kung pinili ang bell pepper, isama sa huling 2–3 minuto. Ihalo ang keso kung kasama at hanguin kapag malapot na ang sarsa.",
     ],
     [
       p("Siling labuyo", "2 pcs"),
@@ -1246,17 +1131,14 @@ export const RECIPES: Recipe[] = [
     "chicken-inasal",
     "Chicken Inasal",
     ings(
-      ["Chicken", "Chicken Leg Quarter", 0.625, "kg", "1/2 kg"],
+      ["Chicken", "Chicken Leg Quarter", 0.5, "kg", "1/2 kg"],
       ["Kalamansi", "Calamansi", 0.04, "kg", "3-5 pcs", true],
     ),
     [
-      "Paghaluin ang tanglad, bawang, luya, calamansi, at suka para sa marinade.",
-      "I-marinate ang manok sa hinalong sangkap sa loob ng magdamag.",
-      "Painitin ang kawali at ihanda ang uling para sa pag-iihaw.",
-      "Ihanda ang chicken oil na may atsuete at asin para sa pampahid.",
-      "Ihawin ang manok sa ibabaw ng nagbabagang uling.",
-      "Pahiran ng chicken oil ang manok habang binabaligtad para hindi matuyo.",
-      "Hanguin kapag luto na ang loob at medyo sunog-sunog ang balat.",
+      "Pitpitin ang tanglad, luya at bawang. Ihalo sa suka, asukal, asin at paminta. Kung pinili ang kalamansi, idagdag ang katas. Ihalo ang mga piraso ng manok, takpan at ibabad sa ref nang 30 minuto hanggang 2 oras.",
+      "Patuluin ang manok at itapon ang pinagbabaran. Ilagay sa ihawan o grill pan sa katamtamang init.",
+      "Baligtarin paminsan-minsan. Kung gagamit ng atsuete oil, ipahid ito nang manipis habang iniihaw. Kung mabilis umitim ang balat, ilipat sa mas mahinang init at takpan hanggang maluto ang loob.",
+      "Hanguin kapag 74°C na ang gitna ng pinakamakapal na piraso, malayo sa buto. Gumamit ng malinis na sipit at plato sa paghahain.",
     ],
     [
       p("Tanglad", "2 stalks"),
@@ -1279,12 +1161,10 @@ export const RECIPES: Recipe[] = [
       ["Bawang", "Garlic", 0.035, "kg", "4-6 cloves", true],
     ),
     [
-      "I-marinate ang liempo sa toyo, calamansi, bawang, at kaunting asukal ng tatlong oras.",
-      "Ihanda ang uling hanggang sa magbaga nang husto ang apoy.",
-      "Ipatong ang liempo sa ihawan sa ibabaw ng uling.",
-      "Ihawin ang karne nang dahan-dahan para maluto pati ang loob.",
-      "Pahiran ng natitirang marinade ang karne habang binabaligtad ito.",
-      "Hanguin kapag medyo may kaunting taba nang nasusunog sa gilid.",
+      "Hiwain ang liempo nang mga 1 cm ang kapal. Paghaluin ang toyo, paminta at kaunting sili. Tikman muna kung kailangan pa ng asin. Kung may bawang o kalamansi, idagdag din. Ibabad ang karne sa timpla sa ref nang hindi bababa sa 30 minuto.",
+      "Sa malinis na mangkok, palabnawin ang banana ketchup ng kaunting tubig para sa pampahid. Patuluin ang liempo at itapon ang pinagbabaran.",
+      "Ihawin sa katamtamang init at baligtarin kapag may kulay na ang ilalim. Sa huling ilang minuto lang pahiran ng ketchup para hindi masunog. Ilipat sa mas mahinang init kung lumiliyab ang tumutulong taba.",
+      "Hanguin kapag 63°C na ang gitna ng pinakamakapal na hiwa. Ipahinga nang 3 minuto sa malinis na plato bago hiwain.",
     ],
     [
       p("Toyo", "1/2 cup"),
@@ -1307,13 +1187,10 @@ export const RECIPES: Recipe[] = [
       ["Siling haba", "Chilli (Green)", 0.02, "kg", "1-2 pcs", true],
     ),
     [
-      "Linisin ang bangus at hiwain sa likod para sa paglalagyan ng palaman.",
-      "Paghaluin ang tinadtad na kamatis, sibuyas, at luya sa mangkok.",
-      "Punuin ang loob ng bangus ng pinaghalong kamatis at sibuyas.",
-      "Balutin ang bangus sa aluminum foil para hindi matapon ang palaman.",
-      "Ipatong ang binalot na bangus sa ibabaw ng mainit na uling.",
-      "Ihawin ang bawat panig ng sampung minuto para maluto nang pantay.",
-      "Hanguin at buksan ang foil bago ihain kasama ang toyo at calamansi.",
+      "Ipatanggal ang hasang at laman-loob ng bangus at ipabuka ito sa likod. Patuyuin ang balat at timplahan ng kaunting asin at paminta ang loob.",
+      "Tadtarin ang kamatis at sibuyas. Kung pinili, isama ang luya o siling haba. Ilagay ang palaman sa loob ng bangus nang hindi sinisiksik at itiklop ang isda.",
+      "Pahiran ng margarine ang balat. Ihawin sa katamtamang init at baligtarin nang maingat gamit ang dalawang malapad na siyansi. Simulang tingnan pagkalipas ng mga 10 minuto bawat panig.",
+      "Hanguin kapag madaling matuklap ang laman at umabot sa 74°C ang gitna ng palaman. Kung may kasamang kalamansi, ihain ito sa tabi.",
     ],
     [p("Asin", "1 tsp"), p("Paminta", "1/2 tsp"), p("Margarine", "1 tbsp")],
   ),
@@ -1322,7 +1199,7 @@ export const RECIPES: Recipe[] = [
     "sinigang-na-bangus",
     "Sinigang na Bangus",
     ings(
-      ["Bangus", "Bangus", 0.625, "kg", "1/2 kg"],
+      ["Bangus", "Bangus", 0.5, "kg", "1/2 kg"],
       ["Kamatis", "Tomato", 0.225, "kg", "2-3 pcs"],
       ["Sibuyas", "Red Onion", 0.1, "kg", "1 pc"],
       ["Kangkong", null, 1, "tali", "1 tali", false, 20],
@@ -1330,16 +1207,13 @@ export const RECIPES: Recipe[] = [
       ["Talong", "Eggplant", 0.2, "kg", "1 pc", true],
       ["Okra", null, 1, "tali", "1 tali", true, 15],
       ["Siling haba", "Chilli (Green)", 0.02, "kg", "1-2 pcs", true],
-      ["Sinigang mix", null, 1, "pcs", "1 pack", false, 8.45],
+      ["Sinigang mix", null, 1, "pcs", "1 pack"],
     ),
     [
-      "Pakuluan ang tubig kasama ang kamatis, sibuyas, at luya.",
-      "Ihulog ang gabi at labanos sa kumukulong sabaw hanggang sa lumambot.",
-      "Idagdag ang bangus nang dahan-dahan para hindi madurog ang isda.",
-      "Ibuhos ang pampaasim na sampalok o calamansi kapag luto na ang isda.",
-      "Ihulog ang kangkong, sitaw, at sili sa kaldero.",
-      "Timplahan ng patis para makuha ang tamang alat at asim.",
-      "Patayin ang apoy pagkatapos ng isang minuto para hindi ma-overcook ang gulay.",
+      "Pakuluan ang hiniwang sibuyas at kamatis sa tubig na sapat para sa sabaw. Idagdag ang binalatan at hiniwang gabi. Pakuluin hanggang lubos na malambot, mga 15–20 minuto depende sa laki.",
+      "Kung may talong, okra o siling haba sa listahan, ilagay ang mga ito. Idagdag ang mga piraso ng bangus at pakuluan nang marahan. Iwasang haluin nang madiin para manatiling buo ang isda.",
+      "Tunawin ang sinigang mix nang paunti-unti. Lutuin hanggang madaling matuklap ang laman ng bangus sa tinidor at maputi na ang gitna, karaniwang 8–12 minuto mula nang ilagay ang isda.",
+      "Idagdag ang mga tangkay ng kangkong at isunod ang dahon makalipas ang isang minuto. Kapag laylay na ang dahon, tikman at saka lang dagdagan ng patis o asin kung kailangan.",
     ],
     [ p("Tubig", "1 liter"), p("Patis", "2 tbsp"), p("Asin", "1 tsp")],
   ),
@@ -1543,6 +1417,10 @@ function getIngredientCost(recipe: Recipe, ing: RecipeIngredient, priceMap: Pric
     return priceMap[normalized.daKey] * normalized.qty;
   }
 
+  if (packaged[normalized.name]) {
+    return groceryQuote(normalized.name, packaged[normalized.name][0] * normalized.qty)?.price ?? Number.POSITIVE_INFINITY;
+  }
+
   if (normalized.fallbackPrice !== undefined) {
     return normalized.fallbackPrice * normalized.qty;
   }
@@ -1566,130 +1444,23 @@ function getIngredientTrend(
   return "stable";
 }
 
-/**
- * Pantry goods that DO cost money, at a flat tingi price for one dish.
- *
- * Chan, Jul 30 2026, reviewing Chicken Steak with Gravy: *"some of this item
- * should be optional and not free -- Harina, knorr chicken cubes, mantika,
- * paminta, this should not be free"*, with the prices: *"for all the dishes that
- * have mantika or oil we should put it like 10 pesos base price, for paminta 2
- * pesos is the base price for 1 dish tingi, harina/flour/cornstarch we can have
- * a base price of 10 pesos on palengke"*.
- *
- * This PARTLY REVERSES the Jul 29 split model, which made every tingi seasoning
- * free. Oil and pepper are no longer free: oil is in 38 of 47 dishes and pepper
- * in 44, so calling them free understated almost every dish on the site. The P10
- * is the repackaged mantika he described, and P2 is a tingi of pepper, so both
- * are whole units in the whole-packs sense, not a fraction of anything.
- *
- * A FLAT price per dish, never price x amount. A dish deep-frying in 1 cup of
- * oil and one sauteing in 2 tbsp both pay P10, because both send you to the
- * sari-sari store for the same P10 sachet.
- *
- * What is absent stays free, and every absence is Chan's own call:
- *   asin           "asin is optional its not needed"
- *   garlic powder  "optional we already have garlic"
- *   tubig, laurel  never bought for a single dish
- *
- * ── Jul 30 2026, second pass: the sauces get priced too ─────
- * Asked whether toyo, patis, suka and asukal should follow, Chan: *"yes do it"*.
- * Every price below is a real ShopSuki row, not a guess.
- *
- * Toyo, patis and suka use the 100ml BUDGET PACK, not the cheaper 60ml, because
- * that is the size Chan already ruled on: *"shop suki is 100ml budget pack which
- * is enough for 1 dish. so i think we should follow it"*. A 60ml Datu Puti at
- * P5.00 exists but does not cover the 1/2 cup an adobo asks for.
- *
- * ASUKAL is the one price not from ShopSuki. Its cheapest catalogue row is a
- * 1/2 kg bag at P35, absurd for the 1 tsp a dish uses, and Chan is right that
- * *"asukal is just sugar - we already have this on dti bantay presyo"* — the DA
- * sheet does carry Sugar (Brown) at P72.32/kg. But a per-tablespoon figure from
- * that (P0.87) is not a thing you can buy either. Chan, 30 Jul 2026: *"put it as
- * a base price of 5 pesos there is a tingi of this also"*. P5 is the tingi bag,
- * which is the unit that actually changes hands.
- *
- * MARGARINE AND MANTIKILYA are both priced, and both at P10. Chan first: *"some
- * this need margarine or mantikilya or butter, margarine is a cheaper side of
- * butter in philippines"*, then on seeing the P10.60 ShopSuki figure: *"10 pesos
- * base price on palengke - we should put it for this -- 10 pesos is enough for 1
- * dish"*. He said that about mantikilya; margarine follows it because margarine
- * is the CHEAPER of the two and leaving it at P10.60 would price the cheap
- * option above the dear one. Say so if that is wrong.
- *
- * ── Four roles, not two (Chan, 30 Jul 2026) ─────────────────
- * A pantry good is no longer just priced-or-free. Reviewing this same dish he
- * asked for all four:
- *
- *   charged   a real line with a price, and tickable on /pantry
- *   optional  shown, greyed, NEVER counted: *"garlic powder is not free this
- *             should be optional and not counted on total price"*
- *   hidden    not shown at all: *"tubig -- dont display this"*
- *   free      shown under the free heading, the remainder (laurel)
- *
- * ASIN MOVED FROM FREE TO CHARGED at P5: *"asin should be here - 5 pesos base
- * price not optional or free so they can tick this pantry items"*. That reverses
- * his Jul 30 morning ruling that asin was optional, and the reason is the pantry
- * page — he wants it tickable, and only a charged good can be.
- *
- * MANTIKA IS CONDITIONAL, the one rule that depends on the rest of the dish:
- * *"sometimes if you have mantikilya/butter or margarine -- mantika is optional
- * make this mantika optional"*. A dish already buying a butter-family fat does
- * not also buy oil, so mantika drops to `optional` there. See pantryRole().
- */
+// Household pantry roles distinguish charged goods, optional ingredients and water.
+// Reference quantities serve legacy callers asking for a single example price.
+// A recipe with an amount gets its own whole-pack checkout below.
+const retailPantryQuantity: Record<string, number> = {
+  Margarine: 14.1, Toyo: 30, Patis: 15, Suka: 30, "Mang Tomas sauce": 40,
+  "Lumpia wrapper": 30, "Sweet chili sauce": 144, Mayonnaise: 45, "Oyster sauce": 54,
+  Breadcrumbs: 40.08, "Banana ketchup": 132, "Green peas": 79.2, Raisins: 19.5,
+  "Atsuete powder": 6.9, Laurel: 0.4, Tanglad: 2,
+};
+
+// These are the owner's loose-market assumptions used by the legacy selection API.
+// The household shopping list quotes measured retail lots or a saved stall purchase.
 const PANTRY_PRICES: Record<string, number> = {
-  // Oil and fat
-  Mantika: 10,
-  "Atsuete oil": 10,
-  Margarine: 10,
-  Mantikilya: 10,
-  // Seasoning
-  Asin: 5,
-  Paminta: 2,
-  "Pamintang buo": 2,
-  Toyo: 7.2,
-  Patis: 10.6,
-  Suka: 6.3,
-  Asukal: 5,
-  "Asukal na pula": 5,
-  "Chicken broth cube": 6.8,
-  "Knorr chicken cube": 6.8,
-  // Coating
-  Harina: 10,
-  Flour: 10,
-  Cornstarch: 10,
-
-  // ── The 19 that used to sit in the "free" list ────────────
-  // Chan, 30 Jul 2026: *"this items is probably not optional goods or items
-  // instead its essential for the dish and should be counted on total, most of
-  // this are on shopsuki"*. He was right, and it was worse than free: removing
-  // the pantry section from the card would have hidden a whole bottle of Mang
-  // Tomas and 30 lumpia wrappers, so a cook could not have shopped for the dish.
-  //
-  // Groceries priced from ShopSuki, cheapest pack that actually covers the
-  // amount the recipe asks for.
-  "Mang Tomas sauce": 6.45,
-  "Lumpia wrapper": 54.65,
-  "Sweet chili sauce": 31.5,
-  Mayonnaise: 33.95,
-  "Oyster sauce": 6.05,
-  Breadcrumbs: 13.65,
-  "Banana ketchup": 10.1,
-  "Green peas": 13.4,
-  Raisins: 20.65,
-  "Atsuete powder": 16.7,
-  Laurel: 10.75,
-  Tanglad: 10.05,
-  "Puso ng saging": 17.5,
-
-  // Fresh goods, priced to MATCH what the app already charges for the same good
-  // where it is a real ingredient. Bawang is P7 for one ulo on 39 other cards, so
-  // it is P7 here too — a good must not cost two different amounts on one site.
-  Bawang: 7,
-  Kalamansi: 3,
-  Luya: 5,
-  "Bell pepper": 27,
-  "Siling labuyo": 2,
-  Kintsay: 6,
+  Mantika: 10, "Atsuete oil": 10, Mantikilya: 10, Asin: 5, Paminta: 2, "Pamintang buo": 2,
+  Asukal: 5, "Asukal na pula": 5, "Chicken broth cube": 6.8, "Knorr chicken cube": 6.8,
+  Harina: 10, Flour: 10, Cornstarch: 10, "Puso ng saging": 17.5, Bawang: 7,
+  Kalamansi: 3, Luya: 5, "Bell pepper": 27, "Siling labuyo": 2, Kintsay: 6,
 };
 
 /** Shown and greyed, never counted. Chan on garlic powder: "we already have garlic". */
@@ -1715,12 +1486,13 @@ export type PantryRole = "charged" | "optional" | "hidden" | "free";
  * depends on what else the dish buys.
  */
 export function pantryRole(recipe: Recipe, name: string): PantryRole {
+  if (recipe.id === "chicken-inasal" && name === "Atsuete oil") return "optional";
   if (PANTRY_HIDDEN.has(name)) return "hidden";
   if (PANTRY_OPTIONAL.has(name)) return "optional";
   if (name === "Mantika" && recipe.pantryItems.some((p) => BUTTER_FAMILY.has(p.name))) {
     return "optional";
   }
-  return PANTRY_PRICES[name] !== undefined ? "charged" : "free";
+  return name in retailPantryQuantity || PANTRY_PRICES[name] !== undefined ? "charged" : "free";
 }
 
 /**
@@ -1729,16 +1501,14 @@ export function pantryRole(recipe: Recipe, name: string): PantryRole {
  */
 export const PANTRY_SOURCES: Record<string, string> = {
   Mantika: "P10 repackaged sari-sari sachet (Chan; the DA's 350ml bottle is P39.21)",
-  Margarine: "Star Margarine Classic Twin Pack 30g",
   Mantikilya: "Star Margarine Classic Twin Pack 30g (cheapest of the butter family)",
-  Toyo: "Datu Puti Soy Sauce 100ml",
-  Patis: "Silver Swan Patis Seasoning 100ml",
-  Suka: "Silver Swan Sukang Puti Budget Pack 100ml",
+  "Atsuete oil": "Local market estimate (Chan)",
   Asukal: "P5 tingi (Chan: there is a tingi of this too). The DA sells Sugar (Brown) at P72.32/kg, which works out to P0.87 a tbsp, but nobody buys a tablespoon.",
   "Chicken broth cube": "Knorr Broth Cubes Chicken Single 10g",
   Asin: "P5 tingi (Chan: \"asin should be here - 5 pesos base price not optional or free so they can tick this pantry items\")",
   Paminta: "P2 tingi (Chan)",
   Flour: "P10 palengke tingi (Chan)",
+  ...Object.fromEntries(Object.entries(retailPantryQuantity).map(([name, qty]) => [name, groceryQuote(name, qty)?.title ?? "No current pack price"])),
 };
 
 /**
@@ -1748,20 +1518,25 @@ export const PANTRY_SOURCES: Record<string, string> = {
  * 6.30) and adding them as floats produced P29.799999999999997 on the mechado,
  * which would have reached a card.
  */
-export function pantryCost(recipe: Recipe): number {
+export function pantryCost(recipe: Recipe, market?: PriceMap): number {
   let centavos = 0;
   for (const item of recipe.pantryItems) {
     // Only a CHARGED good counts. An optional one is shown and never billed,
     // which is the whole difference between garlic powder and asin.
     if (pantryRole(recipe, item.name) !== "charged") continue;
-    centavos += Math.round((PANTRY_PRICES[item.name] ?? 0) * 100);
+    centavos += Math.round((pantryItemPrice(item.name, item.amount, market) ?? Number.POSITIVE_INFINITY) * 100);
   }
   return centavos / 100;
 }
 
 /** The tingi price of one pantry good, or undefined when it is free. */
-export function pantryItemPrice(name: string): number | undefined {
-  return PANTRY_PRICES[name];
+export function pantryRetailQuote(name: string, amount?: string, market?: PriceMap) {
+  const reference = retailPantryQuantity[name];
+  if (reference !== undefined) return groceryQuote(name, amount ? pantryQuantity(name, amount).qty : reference, market);
+}
+
+export function pantryItemPrice(name: string, amount?: string, market?: PriceMap): number | undefined {
+  return name in retailPantryQuantity ? pantryRetailQuote(name, amount, market)?.price : PANTRY_PRICES[name];
 }
 
 export function calculateRecipeCost(recipe: Recipe, priceMap: PriceMap): number {
@@ -1773,7 +1548,7 @@ export function calculateRecipeCost(recipe: Recipe, priceMap: PriceMap): number 
   }
 
   // Oil, pepper and flour are bought, not conjured. See PANTRY_PRICES.
-  total += pantryCost(recipe);
+  total += pantryCost(recipe, priceMap);
 
   return Math.round(total);
 }
@@ -1821,7 +1596,7 @@ export function calculateRecipeCostDetailed(
       continue;
     }
 
-    const price = pantryItemPrice(item.name) ?? 0;
+    const price = pantryItemPrice(item.name, item.amount, todayPrices) ?? Number.POSITIVE_INFINITY;
     totalCost += price;
     ingredientCosts.push({
       name: item.name,

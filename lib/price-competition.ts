@@ -22,7 +22,7 @@
 // The winner CAN change from day to day, and that is the rule working. If local
 // garlic drops below imported next week, the local row simply starts winning.
 
-import { getDisplayName, commodityNameMap } from "./commodity-names.ts";
+import { getDisplayName, marketProductName, commodityNameMap } from "./commodity-names.ts";
 
 /**
  * Every name Chan actually chose.
@@ -88,7 +88,7 @@ const PACK_TEXT: RegExp[] = [
  * Chan says so by giving them the same name, and mergeByName() below handles it.
  */
 export function canonicalProduct(daName: string): string {
-  let s = daName.replace(BRANDS, " ").replace(/\b(Imported|Local|Native)\b/gi, " ");
+  let s = marketProductName(daName).replace(BRANDS, " ").replace(/\b(Imported|Local|Native)\b/gi, " ");
 
   for (let i = 0; i < 12; i++) {
     let next = s;
@@ -244,7 +244,7 @@ export function competeOnPrice<T extends PriceRow>(
     // raw sheet text ("Garlic") while the real name ("Bawang") sat on a loser.
     // Within the chosen names, cheapest-first order decides.
     const chosen = sorted.map((r: T) => chosenName(r.name)).filter(Boolean) as string[];
-    const label = chosen[0] || tidy(winner.name);
+    const label = chosen[0] || tidy(marketProductName(winner.name));
 
     products.push({ key, label, winner, variants: sorted });
   });

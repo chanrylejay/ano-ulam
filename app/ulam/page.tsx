@@ -1,461 +1,317 @@
 "use client";
 
-// ═══════════════════════════════════════════════════════════
-// /ulam — the full recipe index (V2 Phase 2)
-// ═══════════════════════════════════════════════════════════
-// The homepage shows 8 dishes. All 47 already exist with costs, steps and
-// nutrition, and production data showed 21 of them had NEVER been surfaced.
-// A student emailed asking for sinigang, caldereta, menudo and sisig — all four
-// were in the engine the whole time and all four were on the never-shown list.
-// This page makes every dish reachable.
-//
-// Everything here is computed in the browser from RECIPES plus /api/prices.
-// No new endpoint, no new table, no AI call — the same pattern the nutrition
-// panel uses. The price map is built with the SAME buildPriceMap() the suggest
-// cron uses, over the SAME RECIPE_DA_KEYS, so a dish costs the same amount here
-// as it does on the homepage.
-
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { format } from "date-fns";
-import { Card, CardContent } from "@/components/ui/card";
-import { Search } from "lucide-react";
+import Image from "next/image";
+import { KitchenPageHeader } from "@/components/KitchenPageHeader";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { ArrowDownUp, ArrowRight, BookOpen, ChevronDown, Heart, MapPin, Refrigerator, Search, SlidersHorizontal, Soup, X } from "lucide-react";
+import { useKitchen } from "@/components/Kitchen";
+import { DateLabel, Frame } from "@/components/KitchenShell";
+import { AddRecipeToCart, RecipeCart } from "@/components/HomeCart";
 import { MealCard } from "@/components/MealCard";
-import { Footer } from "@/components/Footer";
-import {
-  RECIPES,
-  RECIPE_DA_KEYS,
-  calculateRecipeCost,
-  calculateRecipeCostDetailed,
-  type PriceMap,
-  type Recipe,
-  type CostResult,
-} from "@/lib/recipes";
-import { buildPriceMap, type DARecord } from "@/lib/da-parser";
-import {
-  PROTEIN_TABS,
-  matchesProteinFilter,
-  proteinEmoji,
-  type ProteinFilter,
-} from "@/lib/protein-tabs";
-import { ServingsPicker, useServingBand } from "@/components/ServingsPicker";
-import { PantryLink, useOwnedIngredients } from "@/components/Pantry";
-import { scaleCost } from "@/lib/servings";
-import { ownedDiscount } from "@/lib/pantry";
+import { OnePurchase } from "@/components/MealChoices";
+import { costBasket, pesos, type Basket } from "@/lib/basket";
+import { dishPhoto } from "@/lib/dish-photos";
+import { compareBaskets } from "@/lib/household";
+import { stickerPath } from "@/lib/pantry-stickers";
+import { matchesProteinFilter, PROTEIN_TABS, type ProteinFilter } from "@/lib/protein-tabs";
+import { RECIPES } from "@/lib/recipes";
+import { regions } from "@/lib/regions";
+import { SERVING_BANDS } from "@/lib/servings";
+import "./catalog.css";
 
-interface PriceApiItem {
-  price_prevailing: number;
-  commodities: {
-    name: string;
-    original_name?: string;
-    category?: string;
-    specification?: string;
-  };
+const recipes = new Map(RECIPES.map((recipe) => [recipe.id, recipe]));
+const collections = [
+  { key: "all", label: "All recipes" },
+  { key: "week", label: "Available today" },
+  { key: "fav", label: "Favorites" },
+];
+const purchases = [
+  { key: "", label: "Any number" },
+  { key: "zero", label: "Nothing to buy" },
+  { key: "one", label: "One ingredient left" },
+];
+
+function focusDish(id: string) {
+  const trigger = document.getElementById("dish-" + id);
+  trigger?.focus({ preventScroll: true });
+  trigger?.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
-type SortKey = "mura" | "az";
-
-interface RecipeRow {
-  recipe: Recipe;
-  /** null when the DA has no price for a required ingredient today. */
-  cost: number | null;
-  /**
-   * `cost` minus whatever the person already has at home. This is the number
-   * shown AND the number sorted on: a list that sorts by one price and prints
-   * another looks broken, and the printed one is the one they will act on.
-   */
-  effective: number | null;
-  detail: CostResult | null;
+export default function Catalog() {
+  return (
+    <Suspense fallback={<RecipeIndex />}>
+      <CatalogContent />
+    </Suspense>
+  );
 }
 
-function costColor(cost: number): string {
-  if (cost <= 150) return "text-emerald-600";
-  if (cost <= 220) return "text-amber-600";
-  return "text-rose-600";
+function RecipeIndex() {
+  return (
+    <main id="main-content" className="k-app k-wrap cookbook-layout cookbook-public-index">
+      <h1>Lahat ng Ulam</h1>
+      <p>Mga sangkap at paraan ng pagluluto para sa {RECIPES.length} ulam.</p>
+      <ul>{RECIPES.map(recipe => <li key={recipe.id}><Link prefetch={false} href={"/ulam/" + recipe.id}>{recipe.name}</Link></li>)}</ul>
+    </main>
+  );
 }
 
-export default function UlamPage() {
-  const [rawPrices, setRawPrices] = useState<DARecord[]>([]);
-  const [todayNames, setTodayNames] = useState<string[]>([]);
-  const [priceDate, setPriceDate] = useState<string>("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [tab, setTab] = useState<ProteinFilter>("lahat");
+function CatalogContent() {
+  const params = useSearchParams();
+  const linkedDish = params.get("ulam") || "";
+  const onePurchaseLink = params.get("tingi") === "1";
+  const search = useRef<HTMLInputElement>(null);
+  const filterDialog = useRef<HTMLDialogElement>(null);
+  const { home, update, baskets, ready, daily, market, band, today, ingredientCatalog } = useKitchen();
+  const [cleared, setCleared] = useState("");
+  const terms = params.toString() !== cleared ? params.getAll("sangkap").filter((n) => ingredientCatalog.has(n)) : [];
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>("mura");
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [band, setBand] = useServingBand();
-  const { owned } = useOwnedIngredients();
-
-  const fetchData = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [pricesRes, suggestionsRes] = await Promise.all([
-        // ?all=1 — the UNFILTERED sheet. Without it the hide list drops the
-        // cheapest chicken variant here but not in the cron, and the same dish
-        // costs two different amounts on two pages.
-        fetch("/api/prices?all=1", { cache: "no-store" }),
-        fetch("/api/suggestions", { cache: "no-store" }),
-      ]);
-
-      if (pricesRes.ok) {
-        const data = await pricesRes.json();
-        const items: PriceApiItem[] = data.prices || [];
-        setRawPrices(
-          items.map((p) => ({
-            // original_name is the raw DA name, which is what a daKey matches.
-            // The display name has had " Local"/" Imported" stripped off it and
-            // would quietly cost a dish off the wrong variant.
-            name: p.commodities.original_name || p.commodities.name || "",
-            specification: p.commodities.specification || "",
-            category: p.commodities.category || "other",
-            price: Number.isFinite(p.price_prevailing) ? p.price_prevailing : null,
-          })),
-        );
-        setPriceDate(data.date || "");
-      }
-
-      // Best-effort: the "Ngayon" badge is a nicety, never a blocker.
-      if (suggestionsRes.ok) {
-        const data = await suggestionsRes.json();
-        const meals = data.suggestion?.meals;
-        if (Array.isArray(meals)) {
-          setTodayNames(meals.map((m: { name?: string }) => m?.name || "").filter(Boolean));
-        }
-      }
-    } catch {
-      setError("Hindi maka-connect sa server. Subukan muli.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const [tab, setTab] = useState<ProteinFilter>("lahat");
+  const [group, setGroup] = useState("all");
+  const [costFilter, setCostFilter] = useState("");
+  const [open, setOpen] = useState(linkedDish);
+  const [sort, setSort] = useState("price");
+  const [editing, setEditing] = useState<{ basket: Basket; eligible: boolean } | null>(null);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const priceMap = useMemo<PriceMap>(
-    () => buildPriceMap(RECIPE_DA_KEYS, rawPrices),
-    [rawPrices],
-  );
-
-  const rows = useMemo<RecipeRow[]>(() => {
-    return RECIPES.map((recipe) => {
-      // calculateRecipeCost returns Infinity when a required ingredient has no
-      // price. Only then is calculateRecipeCostDetailed safe to call — on its
-      // own it would happily sum the priced ingredients and report a total that
-      // is too low.
-      const cost = calculateRecipeCost(recipe, priceMap);
-      const priced = Number.isFinite(cost) && cost > 0;
-      if (!priced) return { recipe, cost: null, effective: null, detail: null };
-
-      // No yesterday on this page, so today's map is passed twice and every
-      // trend reads "stable". Honest: we do not know the direction here.
-      const detail = calculateRecipeCostDetailed(recipe, priceMap, priceMap);
-      const discount = ownedDiscount(detail.ingredientCosts, owned);
-      return {
-        recipe,
-        cost: detail.totalCost,
-        effective: Math.max(0, detail.totalCost - discount),
-        detail,
-      };
-    });
-  }, [priceMap, owned]);
-
-  const tabCounts = useMemo<Record<string, number>>(() => {
-    const counts: Record<string, number> = {};
-    for (const t of PROTEIN_TABS) {
-      counts[t.key] = rows.filter((r) => matchesProteinFilter(r.recipe, t.key)).length;
+    if (ready && linkedDish) {
+      setOpen(linkedDish);
+      focusDish(linkedDish);
     }
-    return counts;
-  }, [rows]);
+  }, [ready, linkedDish]);
+  useEffect(() => {
+    if (ready && onePurchaseLink && !filterDialog.current?.open) filterDialog.current?.showModal();
+  }, [ready, onePurchaseLink]);
 
-  const visible = useMemo<RecipeRow[]>(() => {
-    let list = rows.filter((r) => matchesProteinFilter(r.recipe, tab));
+  const eligibleIds = new Set(daily?.eligible.map((b) => b.recipeId));
+  const needle = query.trim().toLocaleLowerCase("fil");
+  // Keep the open recipe in its browsing position while its displayed quantities and price update.
+  const browsingBasket = (b: Basket) => editing?.basket.recipeId === open && b.recipeId === open ? editing.basket : b;
+  const matching = baskets.filter((current) => {
+    const b = browsingBasket(current);
+    const eligible = editing && b === editing.basket ? editing.eligible : eligibleIds.has(b.recipeId);
+    return ((current.personal && current.recipeId === linkedDish) || !current.rows.some((row) => home.avoided.includes(row.name))) &&
+    (!terms.length || b.rows.some((row) => terms.includes(row.name))) &&
+    b.name.toLocaleLowerCase("fil").includes(needle) &&
+    (!costFilter || (eligible &&
+      (costFilter === "zero" ? b.cents === 0 : b.rows.filter((row) => row.shortage > 0).length === 1))) &&
+    (group === "all" || (group === "fav" ? home.favorites.includes(b.recipeId) : eligible));
+  });
+  const visible = matching.filter((b) => matchesProteinFilter(recipes.get(b.recipeId)!, tab))
+    .sort(sort === "az" ? (a, b) => a.name.localeCompare(b.name) : (a, b) => compareBaskets(browsingBasket(a), browsingBasket(b)));
+  const recipeCount = `${visible.length} ${visible.length === 1 ? "recipe" : "recipes"}`;
+  const extraFilters = Number(group !== "all") + Number(!!costFilter);
+  const hasBrowseFilters = extraFilters > 0 || terms.length > 0 || tab !== "lahat" || !!needle;
+  const excludedByKitchen = !hasBrowseFilters && home.avoided.length > 0 && !visible.length;
+  const avoidedDish = linkedDish && baskets.find(b => b.recipeId === linkedDish && !b.personal && b.rows.some(row => home.avoided.includes(row.name)));
+  const stockCount = Object.keys(home.stock).length;
 
-    const q = query.trim().toLowerCase();
-    if (q) list = list.filter((r) => r.recipe.name.toLowerCase().includes(q));
-
-    const byName = (a: RecipeRow, b: RecipeRow) => a.recipe.name.localeCompare(b.recipe.name);
-
-    return [...list].sort((a, b) => {
-      if (sort === "az") return byName(a, b);
-      // Unpriced dishes have no number to compete on, so they sink rather than
-      // sort as if they were free.
-      if (a.effective === null && b.effective === null) return byName(a, b);
-      if (a.effective === null) return 1;
-      if (b.effective === null) return -1;
-      return a.effective - b.effective;
-    });
-  }, [rows, tab, query, sort]);
-
-  const pricedCount = rows.filter((r) => r.cost !== null).length;
-
-  /** Name lookup for the "nasa listahan ngayon" badge. */
-  const onMenuTodayByName = useMemo<Record<string, boolean>>(() => {
-    const map: Record<string, boolean> = {};
-    for (const name of todayNames) map[name] = true;
-    return map;
-  }, [todayNames]);
-
-  if (error) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-amber-50 to-orange-50 px-4">
-        <div className="max-w-sm space-y-4 text-center">
-          <div className="text-5xl">😕</div>
-          <p className="text-xl font-bold text-amber-900">{error}</p>
-          <button
-            onClick={fetchData}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-amber-700"
-          >
-            Subukan Muli
-          </button>
-        </div>
-      </div>
-    );
+  function resetBrowse() {
+    setEditing(null);
+    setGroup("all");
+    setCostFilter("");
+    setTab("lahat");
+    setQuery("");
+    setCleared(params.toString());
+  }
+  function openDish(id: string) {
+    filterDialog.current?.close();
+    resetBrowse();
+    setOpen(id);
+    requestAnimationFrame(() => focusDish(id));
+  }
+  function chooseCategory(category: ProteinFilter) {
+    setEditing(null);
+    setTab(category);
+    const heading = document.getElementById("cookbook-count");
+    if (heading && heading.getBoundingClientRect().top < 0) {
+      document.getElementById("main-content")?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50 pb-10">
-      <header className="relative bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 px-4 pb-8 pt-12 text-white shadow-lg">
-        <a
-          href="/"
-          className="absolute left-4 top-4 rounded-lg px-3 py-1.5 text-sm text-white/80 transition-colors hover:bg-white/20 hover:text-white"
-        >
-          ← Home
-        </a>
+    <Frame>
+      <KitchenPageHeader title={<>Lahat ng <em>Ulam</em></>}
+        detail={market && <><MapPin size={15} aria-hidden="true" /> Presyo sa {regions[market.region || "ncr"]} <span aria-hidden="true">·</span> <DateLabel day={market.date} /></>}
+        art={["ginataang-kalabasa", "adobong-manok"].map(id => {
+          const photo = dishPhoto(id);
+          return photo && <Image key={id} src={photo.src} width={200} height={200} sizes="(max-width: 600px) 100px, 190px" alt="" priority={id === "adobong-manok"} />;
+        })}
+      />
 
-        {/*
-          Deliberately smaller than the homepage hero. That page is a
-          destination and earns its 340px of gradient; this one is an index,
-          and a header that pushes the first row under the fold fights the only
-          thing the page is for.
-        */}
-        <div className="mx-auto max-w-2xl text-center">
-          <h1 className="mb-1.5 text-4xl font-black leading-none tracking-tight sm:text-5xl">
-            Lahat ng Ulam
-          </h1>
-          <p className="text-sm text-white/85">
-            {RECIPES.length} recipe, kumpleto ang sangkap at hakbang.
-          </p>
-          {priceDate && (
-            <span className="mt-2.5 inline-block rounded-full bg-white/20 px-3 py-1 text-xs">
-              Presyo ng {format(new Date(priceDate), "MMMM d, yyyy")}
-            </span>
-          )}
-        </div>
-      </header>
-
-      <main id="main-content" className="mx-auto max-w-2xl px-4 py-6" aria-live="polite">
-        {/* ── Search ── */}
-        <div className="relative mb-4">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Hanapin ang ulam..."
-            aria-label="Hanapin ang ulam"
-            className="w-full rounded-xl border-2 border-gray-200 bg-white py-4 pl-12 pr-4 text-base shadow-sm transition-colors focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
-          />
+      <main id="main-content" tabIndex={-1} className="k-wrap cookbook-layout">
+        <div className="cookbook-tools" lang="en" role="search" aria-label="Recipe catalog">
+          <label className="cookbook-search">
+            <Search size={19} aria-hidden="true" />
+            <input type="search" ref={search} aria-label="Search recipes" placeholder="Search recipes"
+              value={query} onChange={(event) => { setEditing(null); setQuery(event.target.value); }} />
+          </label>
+          <button type="button" className="cookbook-filter-button" aria-haspopup="dialog"
+            onClick={() => { setEditing(null); filterDialog.current?.showModal(); }}>
+            <SlidersHorizontal size={17} aria-hidden="true" /><span>Filters</span>{extraFilters > 0 && <b>{extraFilters}</b>}
+          </button>
         </div>
 
-        {/*
-          The same control and the same stored value as the homepage, so a
-          family that picked "5-7" there does not have to pick it again here.
-        */}
-        <ServingsPicker value={band} onChange={setBand} />
-        <PantryLink owned={owned} />
-
-        {/* ── Category tabs ── */}
-        <div className="scrollbar-hide -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
-          {PROTEIN_TABS.map((t) => {
-            const isActive = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                aria-pressed={isActive}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-all ${
-                  isActive
-                    ? "bg-amber-600 text-white shadow-sm"
-                    : "border border-gray-200 bg-white text-gray-600 hover:bg-amber-50 hover:text-amber-700"
-                }`}
-              >
-                {t.label}{" "}
-                <span className={isActive ? "text-white/80" : "text-gray-500"}>
-                  {tabCounts[t.key] ?? 0}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ── Count + sort ── */}
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="text-sm text-gray-600">
-            {visible.length} ulam
-            {pricedCount < rows.length && !isLoading && (
-              <span className="text-gray-500">
-                {" "}
-                · {rows.length - pricedCount} walang presyo ngayon
-              </span>
-            )}
-          </p>
-          <div className="flex shrink-0 gap-1 rounded-lg border border-gray-200 bg-white p-0.5">
-            <button
-              onClick={() => setSort("mura")}
-              aria-pressed={sort === "mura"}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
-                sort === "mura" ? "bg-amber-500 text-white" : "text-gray-600 hover:text-amber-700"
-              }`}
-            >
-              Mura muna
-            </button>
-            <button
-              onClick={() => setSort("az")}
-              aria-pressed={sort === "az"}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
-                sort === "az" ? "bg-amber-500 text-white" : "text-gray-600 hover:text-amber-700"
-              }`}
-            >
-              A-Z
-            </button>
+        <section className="cookbook-index" aria-labelledby="cookbook-index-title">
+          <div className="cookbook-index-head">
+            <h2 id="cookbook-index-title">Uri ng ulam</h2>
+            <Link href="/pantry" className="cookbook-fridge">
+              <Refrigerator size={16} aria-hidden="true" />
+              {stockCount ? `${stockCount} sangkap sa ref` : "Ano ang nasa ref mo?"}
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
-        </div>
+          <div className="protein-filters cookbook-categories" role="group" aria-labelledby="cookbook-index-title">
+            {PROTEIN_TABS.map((category) => (
+              <button type="button" key={category.key} aria-pressed={tab === category.key} onClick={() => chooseCategory(category.key)}>
+                {category.ingredient ? <Image src={stickerPath(category.ingredient)} alt="" width={28} height={28} unoptimized />
+                  : <BookOpen size={16} aria-hidden="true" />}
+                <span>{category.label}</span>
+                {ready && <small>{matching.filter((b) => matchesProteinFilter(recipes.get(b.recipeId)!, category.key)).length}</small>}
+              </button>
+            ))}
+          </div>
+        </section>
 
-        {/* ── Loading ── */}
-        {isLoading && (
-          <Card className="border-gray-200 bg-white shadow-sm">
-            <CardContent className="divide-y divide-gray-100 p-0">
-              {[...Array(10)].map((_, i) => (
-                <div key={i} className="flex animate-pulse items-center justify-between px-4 py-3.5">
-                  <div className="h-4 w-44 rounded bg-gray-100" />
-                  <div className="h-4 w-14 rounded bg-gray-100" />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* ── The index ── */}
-        {!isLoading && visible.length > 0 && (
-          <ul className="space-y-2" aria-label="Lahat ng recipe">
-            {visible.map((row) => {
-              const isOpen = openId === row.recipe.id;
-              const onMenuToday = onMenuTodayByName[row.recipe.name] === true;
-
-              return [
-                <li key={row.recipe.id}>
-                  <button
-                    onClick={() => setOpenId(isOpen ? null : row.recipe.id)}
-                    aria-expanded={isOpen}
-                    className={`flex w-full items-center gap-3 rounded-xl border bg-white px-4 py-3.5 text-left transition-colors hover:bg-amber-50/60 ${
-                      isOpen ? "border-amber-300 bg-amber-50/60" : "border-gray-200"
-                    }`}
-                  >
-                    <span className="shrink-0 text-lg" aria-hidden="true">
-                      {proteinEmoji(row.recipe)}
-                    </span>
-                    {/*
-                      Name and badge share one line. A badge on its own row
-                      made every picked dish twice as tall, and this page is a
-                      47-item index whose whole job is scanning.
-                    */}
-                    <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="truncate font-semibold text-gray-900">
-                        {row.recipe.name}
+        <section className="cookbook-results" aria-labelledby="cookbook-count">
+          <div className="cookbook-results-head" lang="en">
+            <h2 id="cookbook-count" aria-live="polite" aria-atomic="true">{ready ? recipeCount : "Loading recipes…"}
+              {ready && <> <small>Estimated cost for {band.people.replace("-", "–")} people</small></>}
+            </h2>
+            <label className="cookbook-sort">
+              <ArrowDownUp size={15} aria-hidden="true" />
+              <select aria-label="Sort recipes" value={sort} onChange={(e) => { setEditing(null); setSort(e.target.value); }}>
+                <option value="price">Lowest price first</option><option value="az">Name (A–Z)</option>
+              </select>
+              <ChevronDown size={13} aria-hidden="true" />
+            </label>
+          </div>
+          {(extraFilters > 0 || terms.length > 0 || home.avoided.length > 0) && (
+            <div className="cookbook-applied" lang="en" aria-label="Active filters">
+              {group !== "all" && <button type="button" onClick={() => setGroup("all")} aria-label={"Remove " + collections.find((g) => g.key === group)?.label + " filter"}>
+                {collections.find((g) => g.key === group)?.label} <X size={13} aria-hidden="true" /></button>}
+              {costFilter && <button type="button" onClick={() => setCostFilter("")} aria-label={"Remove " + purchases.find((p) => p.key === costFilter)?.label + " filter"}>
+                {purchases.find((p) => p.key === costFilter)?.label} <X size={13} aria-hidden="true" /></button>}
+              {terms.length > 0 && <button type="button" onClick={() => setCleared(params.toString())}>With {terms.join(" or ")} <X size={13} aria-hidden="true" /><span className="sr-only">, remove filter</span></button>}
+              {home.avoided.length > 0 && <Link href="/pantry">{home.avoided.length <= 2
+                ? "Avoiding " + home.avoided.join(", ") : "Avoiding " + home.avoided.length + " ingredients"}</Link>}
+            </div>
+          )}
+          {ready && avoidedDish && <p className="cookbook-applied" role="status" lang="en">
+            {avoidedDish.name} includes an ingredient you avoid.
+            <Link href={"/ulam/" + avoidedDish.recipeId}>Read the original recipe</Link>
+          </p>}
+          {ready && visible.length > 0 && (
+            <ul className="cookbook-list" aria-label="Mga recipe">
+              {visible.map((b) => {
+                const photo = dishPhoto(b.recipeId);
+                const isOpen = open === b.recipeId;
+                const favorite = home.favorites.includes(b.recipeId);
+                const matched = terms.length ? b.rows.filter((row) => terms.includes(row.name)) : [];
+                const before = matched.length && market?.previous ? costBasket(
+                  recipes.get(b.recipeId)!, band.multiplier, home, market.previous.prices,
+                  market.previous.date, home.extras[b.recipeId], today,
+                ) : null;
+                const saving = matched.reduce((sum, row) => {
+                  const old = before?.rows.find((r) => r.name === row.name)?.cents;
+                  return sum + (row.cents != null && old != null ? old - row.cents : 0);
+                }, 0);
+                const owned = b.rows.filter((row) => row.shortage === 0).length;
+                return (
+                  <li key={b.recipeId} className="cookbook-entry" data-open={isOpen || undefined}>
+                    <button id={"dish-" + b.recipeId} className="cookbook-dish" type="button"
+                      aria-expanded={isOpen} aria-controls={"recipe-" + b.recipeId}
+                      onClick={() => { setEditing(null); setOpen(isOpen ? "" : b.recipeId); }}>
+                      {photo ? <Image src={photo.src} className="cookbook-photo" width={80} height={80}
+                        sizes="(max-width: 600px) 60px, 80px" alt="" />
+                        : <Soup className="cookbook-photo" size={55} aria-hidden="true" />}
+                      <span className="cookbook-dish-text">
+                        <strong>{b.name}{favorite && !isOpen && <Heart size={14} fill="currentColor" aria-label="Paborito" />}</strong>
+                        <small>{b.rows.length} sangkap{owned > 0 && ` · ${owned} nasa ref`}</small>
+                        {matched.map((row) => <small key={row.name}>{row.name} · {row.shortage === 0 ? "sapat sa ref" : row.cents === null ? "walang presyo" : pesos(row.cents) + " ang bibilhin"}</small>)}
+                        {saving > 0 && <small>Mas mura ng {pesos(saving)} ang sangkap mula sa nakaraang tala.</small>}
+                        {b.cents === null && <small>Kulang ang presyo ng {b.rows.filter((r) => r.cents === null).map((r) => r.name).join(", ")}</small>}
                       </span>
-                      {onMenuToday && (
-                        <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-100">
-                          Ngayon
-                        </span>
-                      )}
-                    </span>
-                    {/*
-                      The open card carries its own price pill directly below,
-                      so showing it here too printed the same number twice in
-                      two different styles.
-                    */}
-                    {isOpen ? null : row.effective === null ? (
-                      <span className="shrink-0 text-xs font-medium text-gray-500">
-                        walang presyo
+                      <span className="cookbook-estimate" data-missing={b.cents === null || undefined}>
+                        {b.cents === null ? "Walang presyo" : <><span className="sr-only">Tantiyang gastos </span>{pesos(b.cents)}</>}
                       </span>
-                    ) : (
-                      <span
-                        className={`shrink-0 text-sm font-bold tabular-nums ${costColor(row.effective)}`}
-                      >
-                        ₱{scaleCost(row.effective, band.multiplier)}
-                      </span>
+                      <ChevronDown className="cookbook-chevron" size={16} aria-hidden="true" />
+                    </button>
+                    {isOpen && (
+                      <button type="button" className="cookbook-favorite" lang="en" aria-label={`Favorite ${b.name}`}
+                        aria-pressed={favorite} title={favorite ? "Remove from favorites" : "Save to favorites"}
+                        onClick={() => void update(h => ({
+                          ...h,
+                          favorites: h.favorites.includes(b.recipeId)
+                            ? h.favorites.filter(id => id !== b.recipeId)
+                            : [...h.favorites, b.recipeId],
+                        }))}>
+                        <Heart size={18} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
+                      </button>
                     )}
-                    <span
-                      className={`shrink-0 text-gray-400 transition-transform duration-200 ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
-                      aria-hidden="true"
-                    >
-                      ▾
-                    </span>
-                  </button>
-                </li>,
-
-                // MealCard renders its own <li>, so it sits beside the row in
-                // the same list rather than nesting inside it.
-                isOpen ? (
-                  <MealCard
-                    key={`${row.recipe.id}-card`}
-                    index={0}
-                    unpriced={row.cost === null}
-                    band={band}
-                    owned={owned}
-                    meal={{
-                      name: row.recipe.name,
-                      estimated_cost: row.cost ?? 0,
-                      servings: row.recipe.servings,
-                      // Unpriced dishes pass no cost rows at all. Rendering ₱0
-                      // beside every ingredient would read as "free", which is
-                      // the exact bug the price guard exists to prevent.
-                      ingredients: row.detail ? row.detail.ingredientCosts : [],
-                      reason: "",
-                    }}
-                  />
-                ) : null,
-              ];
-            })}
-          </ul>
-        )}
-
-        {/* ── Nothing matched ── */}
-        {!isLoading && visible.length === 0 && (
-          <Card className="border-gray-200 bg-white">
-            <CardContent className="p-10 text-center">
-              <div className="mb-3 text-4xl">🔍</div>
-              <p className="font-semibold text-gray-700">Walang nahanap na ulam.</p>
-              <p className="mt-1 text-sm text-gray-400">Subukan ang ibang salita o kategorya.</p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* ── Bottom nav ── */}
-        <div className="flex flex-col gap-3 pt-6">
-          <a
-            href="/"
-            className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3.5 text-lg font-bold text-white shadow-sm transition-all hover:shadow-md"
-          >
-            🍚 Murang ulam ngayon
-          </a>
-          <a
-            href="/prices"
-            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white py-3 text-sm font-medium text-amber-700 transition-all hover:bg-amber-50"
-          >
-            🛒 Presyo ngayon
-          </a>
-        </div>
+                    <div id={"recipe-" + b.recipeId} hidden={!isOpen}>
+                      {isOpen && <MealCard basket={b} catalog
+                        onEditOptions={() => setEditing(active => active?.basket.recipeId === b.recipeId
+                          ? active : { basket: b, eligible: eligibleIds.has(b.recipeId) })}
+                        shoppingAction={<AddRecipeToCart basket={b} />} />}
+                      <Link className="cookbook-permalink" prefetch={false} href={"/ulam/" + b.recipeId}>
+                        Recipe page <ArrowRight size={14} aria-hidden="true" /><span className="sr-only"> · {b.name}</span>
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {ready && !visible.length && (
+            <div className="cookbook-empty" lang="en">
+              <Search size={28} aria-hidden="true" />
+              <h3>{group === "fav" && !home.favorites.length ? "No favorites yet" : "No matching recipes"}</h3>
+              <p>{excludedByKitchen ? "Every recipe includes an ingredient you avoid."
+                : group === "fav" && !home.favorites.length ? "Open a recipe and tap the heart to save it here."
+                : costFilter === "zero" ? "Try showing recipes that need one more ingredient."
+                : costFilter === "one" ? "Try a different number of ingredients to buy."
+                : "Try another dish name or change your filters."}</p>
+              {excludedByKitchen ? <Link className="cookbook-filter-button" href="/pantry">Open fridge</Link>
+                : <button type="button" className="cookbook-filter-button" onClick={() => { resetBrowse(); search.current?.focus(); }}>Show all recipes</button>}
+            </div>
+          )}
+        </section>
       </main>
 
-      <Footer />
-    </div>
+      <RecipeCart />
+      <dialog ref={filterDialog} className="editor-surface cookbook-dialog" lang="en" aria-labelledby="cookbook-filter-title"
+        onClick={(event) => { if (event.target === event.currentTarget) filterDialog.current?.close(); }}>
+        <div className="cookbook-dialog-inner">
+          <header><h2 id="cookbook-filter-title">Filters</h2>
+            <button type="button" className="cookbook-close" aria-label="Close filters" onClick={() => filterDialog.current?.close()}><X size={20} aria-hidden="true" /></button>
+          </header>
+          <div className="editor-scroll cookbook-options">
+            <fieldset><legend>How many people?</legend><div className="cookbook-bands">
+              {SERVING_BANDS.map((size) => <label key={size.key}><input type="radio" name="catalog-servings"
+                checked={size.key === band.key} onChange={() => void update((h) => ({ ...h, band: size.key }))} />
+                <span>{size.people.replace("-", "–")}</span></label>)}
+            </div></fieldset>
+            <fieldset><legend>Recipes</legend><div>{collections.map((option) => <label key={option.key}>
+              <input type="radio" name="catalog-collection" checked={group === option.key} onChange={() => setGroup(option.key)} />
+              <span>{option.label}</span></label>)}</div></fieldset>
+            <fieldset><legend>Ingredients to buy</legend><div>{purchases.map((option) => <label key={option.key}>
+              <input type="radio" name="catalog-purchases" checked={costFilter === option.key} onChange={() => setCostFilter(option.key)} />
+              <span>{option.label}</span></label>)}</div></fieldset>
+            {ready && <OnePurchase eligible={daily?.eligible || []} expanded={onePurchaseLink} openDish={openDish} />}
+            <Link className="cookbook-dialog-fridge" href="/pantry"><Refrigerator size={16} aria-hidden="true" />
+              Open fridge <ArrowRight size={14} aria-hidden="true" /></Link>
+          </div>
+          <footer className="editor-footer">
+            {hasBrowseFilters &&
+              <button type="button" className="cookbook-reset" onClick={resetBrowse}>Clear filters</button>}
+            <button type="button" className="editor-action" onClick={() => filterDialog.current?.close()}>
+              View {recipeCount} <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          </footer>
+        </div>
+      </dialog>
+    </Frame>
   );
 }

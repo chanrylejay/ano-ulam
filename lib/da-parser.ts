@@ -37,6 +37,7 @@ const SECTIONS: Array<[string, string]> = [
   ["CORN PRODUCTS", "corn"],
   ["CORN", "corn"],
   ["LEGUMES", "lowland-vegetables"],
+  ["FISHERIES AND SEAFOOD", "fish"],
   ["FISH PRODUCTS", "fish"],
   ["FISH", "fish"],
   ["BEEF MEAT PRODUCTS", "beef"],
@@ -46,6 +47,18 @@ const SECTIONS: Array<[string, string]> = [
   ["LIVESTOCK & POULTRY", "poultry"],
   ["LOWLAND VEGETABLES", "lowland-vegetables"],
   ["HIGHLAND VEGETABLES", "highland-vegetables"],
+  ["LIVESTOCK & POULTRY PRODUCTS", "poultry"],
+  ["BEEF OFFALS", "beef"],
+  ["PORK OFFALS", "pork"],
+  ["CHICKEN OFFALS", "poultry"],
+  ["BEEF", "beef"],
+  ["PORK", "pork"],
+  ["CHICKEN", "poultry"],
+  ["EGG", "eggs"],
+  ["DUCK", "other"],
+  ["BUFFALO", "other"],
+  ["LAMB", "other"],
+  ["ROOTCROPS", "highland-vegetables"],
   ["SPICES", "spices"],
   ["FRUITS", "fruits"],
   ["OTHER BASIC COMMODITIES", "other"],
@@ -58,7 +71,7 @@ const BOILERPLATE: RegExp[] = [
   /^COMMODITY$/,
   /^SPECIFICATION$/,
   /^PREVAILING$/,
-  /^RETAIL PRICE PER$/,
+  /^(?:PREVAILING )?RETAIL PRICE PER$/,
   /^UNIT \(P\/UNIT\)$/,
   /^PRICE \(P\/UNIT\)$/,
   /^PRICE PER UNIT$/,
@@ -68,12 +81,6 @@ const BOILERPLATE: RegExp[] = [
   /^\(.*\d{4}\)$/,
   /^Prevailing Retail Price of Agri-fishery/,
 ];
-
-/**
- * A data row ends with either a price (1,234.56) or the literal "n/a".
- * Lazy prefix so each row claims the smallest label that reaches its own price.
- */
-const RECORD = /(.+?)\s+(n\/a|\d{1,3}(?:,\d{3})*\.\d{2})(?=\s|$)/g;
 
 /**
  * Eggs sit inside the POULTRY section in the DA sheet but the app treats them
@@ -114,66 +121,49 @@ export function parseDAPriceIndex(rawText: string): DARecord[] {
   // The footer notes list market names and unit rules, full of data-shaped numbers.
   const body = rawText.split(/Note\(s\):/)[0];
 
-  const cleaned = body
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter((line) => line.length > 0 && !BOILERPLATE.some((re) => re.test(line)))
-    .join(" ");
-
-  // Locate every section header. Longest first so short aliases cannot shadow
-  // a longer header that starts with the same words.
-  const hits: Array<{ header: string; category: string; at: number }> = [];
-  const byLength = [...SECTIONS].sort((a, b) => b[0].length - a[0].length);
-
-  for (const [header, category] of byLength) {
-    let from = 0;
-    let at = cleaned.indexOf(header, from);
-    while (at >= 0) {
-      const overlaps = hits.some((h) => at >= h.at && at < h.at + h.header.length);
-      if (!overlaps) hits.push({ header, category, at });
-      from = at + header.length;
-      at = cleaned.indexOf(header, from);
-    }
-  }
-
-  if (hits.length === 0) return [];
-  hits.sort((a, b) => a.at - b.at);
-
+  const lines = body.split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line && !BOILERPLATE.some((re) => re.test(line)));
+  const sections = new Map(SECTIONS);
   const records: DARecord[] = [];
+  let section = "";
+  let category = "";
+  let pending = "";
 
-  for (let i = 0; i < hits.length; i++) {
-    const start = hits[i].at + hits[i].header.length;
-    const end = i + 1 < hits.length ? hits[i + 1].at : cleaned.length;
-    const chunk = cleaned.slice(start, end);
-
-    // A fresh regex per chunk. Two reasons: a /g regex carries lastIndex
-    // between calls, and matchAll() needs downlevelIteration which this project
-    // does not set (tsconfig target is es5 — the TS2802 trap).
-    const rowRe = new RegExp(RECORD.source, "g");
-    let match: RegExpExecArray | null = rowRe.exec(chunk);
-
-    for (; match !== null; match = rowRe.exec(chunk)) {
-      let label = match[1].trim();
-
-      // Era 2 numbers every row: "41 Imported Beef Chuck".
-      label = label.replace(/^\d{1,3}\s+/, "");
-      // Era 1 carries a unit column before the price: "Bangus Large kg 227.05".
-      label = label.replace(/\s+(kg|pc|pcs|liter|ml)$/i, "");
-      label = label.trim();
-
-      if (label.length < 3) continue;
-
-      const name = normaliseName(label);
-      if (!name) continue;
-
-      const priceToken = match[2];
-      records.push({
-        name,
-        specification: "",
-        category: refineCategory(name, hits[i].category),
-        price: priceToken === "n/a" ? null : parseFloat(priceToken.replace(/,/g, "")),
-      });
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].replace(/^[A-Z]\.\s+/, "");
+    const joined = line + " " + (lines[i + 1] || "");
+    const header = sections.has(joined) ? joined : sections.has(line) ? line : null;
+    if (header) {
+      if (header === joined) i++;
+      section = header;
+      category = sections.get(header)!;
+      pending = "";
+      continue;
     }
+    if (!category) continue;
+    pending = pending ? pending + " " + line : line;
+
+    // pdf-parse preserves the right-hand price at the end of its physical line.
+    // A wrapped specification can also end in "1.41" with "mm" on the next line.
+    const end = pending.match(/\s+(n\/a|\d+(?:,\d{3})*\.\d{2})$/i);
+    if (!end || /^(?:mm|cm|kg|grams?|ml)\b/i.test(lines[i + 1] || "")) continue;
+    let label = pending.slice(0, end.index).replace(/^\d{1,3}\s+/, "").replace(/\s+(kg|pcs?|liter|ml)$/i, "");
+    pending = "";
+    let specification = "";
+    const particle = label.search(/\bParticle size\b/i);
+    if (particle >= 0) {
+      specification = label.slice(particle);
+      label = label.slice(0, particle);
+    }
+    let name = normaliseName(label);
+    if (!name) continue;
+    // Current DA sheets put the meat species in a heading above several cuts.
+    const species = /^(CHICKEN|PORK|BEEF)( OFFALS)?$/.exec(section)?.[1].toLowerCase();
+    if (species && !name.toLowerCase().includes(species)) {
+      name = species[0].toUpperCase() + species.slice(1) + " " + name;
+    }
+    records.push({ name, specification, category: refineCategory(name, category),
+      price: end[1].toLowerCase() === "n/a" ? null : Number(end[1].replace(/,/g, "")) });
   }
 
   // Collapse duplicates to the cheapest priced occurrence.
@@ -296,7 +286,8 @@ function toWords(value: string): string[] {
     .toLowerCase()
     .replace(/[(),/]/g, " ")
     .split(/\s+/)
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((word) => word === "wings" ? "wing" : word);
 }
 
 /**
@@ -334,6 +325,9 @@ export function resolvePrice(daKey: string, rows: DARecord[]): number | undefine
       return qualifiers.every((w) => words.includes(w));
     });
     if (exact.length > 0) pool = exact;
+    else if (core.includes("egg") && qualifiers.some((q) => ["small", "medium", "large"].includes(q))) {
+      return undefined;
+    }
   }
 
   return pool.reduce((cheapest, r) =>

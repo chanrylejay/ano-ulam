@@ -69,10 +69,10 @@ export function ServingsPicker({ value, onChange }: ServingsPickerProps) {
       <div
         className="scrollbar-hide -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1"
         role="radiogroup"
-        aria-label="Para sa ilang katao"
+        aria-label="Number of people"
       >
         <span className="shrink-0 pr-0.5 text-xs font-semibold text-gray-500">
-          Para sa ilan?
+          How many people?
         </span>
         {SERVING_BANDS.map((band) => {
           const isActive = band.key === value.key;
@@ -101,8 +101,8 @@ export function ServingsPicker({ value, onChange }: ServingsPickerProps) {
       */}
       {value.multiplier > 1 && (
         <p className="mt-1.5 px-0.5 text-xs text-gray-500">
-          Presyo at sangkap para sa{" "}
-          <span className="font-semibold text-gray-700">{value.label}</span>.
+          Prices and ingredients for{" "}
+          <span className="font-semibold text-gray-700">{value.people} people</span>.
         </p>
       )}
     </div>

@@ -2,10 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Ulam Montserrat";
+  src: url("/fonts/montserrat-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 :root {
   --foreground-rgb: 0, 0, 0;
   --background-start-rgb: 255, 251, 235;
   --background-end-rgb: 255, 247, 237;
+  --ulam-orange-background:
+    linear-gradient(to top, rgb(255 172 60 / 86%), transparent 4.75rem),
+    radial-gradient(ellipse 25rem 120% at calc(50% + 17rem) 50%, #f43548 5%, transparent 100%),
+    radial-gradient(ellipse 23rem 130% at calc(50% - 18rem) 90%, #ffc105 0%, transparent 100%),
+    linear-gradient(105deg, #f59e0b, #fc5526 48%, #f97316);
 }
 
 @layer base {
@@ -47,6 +60,10 @@
     scroll-padding-top: 1rem;
   }
 
+  @media screen and (min-width: 48em) and (pointer: fine) {
+    html { zoom: .9; }
+  }
+
   #main-content {
     scroll-margin-top: 1rem;
   }
@@ -84,11 +101,15 @@
 
 /* Respect reduced-motion preference — WCAG 2.3.3 */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* The pot supplies a brief reduced-motion version in recipe-editor.css. */
+  *:not(.recipe-pot-scene *),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  *, *::before, *::after {
     transition-duration: 0.01ms !important;
   }
 

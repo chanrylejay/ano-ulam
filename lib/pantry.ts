@@ -181,7 +181,7 @@ export const OWNABLE_INGREDIENTS: OwnableIngredient[] = (() => {
       found.set(item.name, {
         name: item.name,
         daKey: null,
-        fallbackPrice: pantryItemPrice(item.name),
+        fallbackPrice: pantryItemPrice(item.name, item.amount),
         group: "panimpla",
         recipeCount: 1,
         requiredCount: 1,

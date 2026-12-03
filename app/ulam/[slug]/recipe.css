@@ -1,0 +1,16 @@
+.public-recipe > nav ol { display: flex; flex-wrap: wrap; gap: .45rem; color: var(--quiet); font-size: .82rem; }
+.public-recipe > nav li + li::before { content: "/"; padding-inline-end: .45rem; color: #86705c; }
+.public-recipe a { color: var(--rust); text-decoration: underline; text-underline-offset: .15em; }
+.public-recipe-intro { margin: 1.1rem 0 .55rem; font: 1.22rem/1.5 var(--menu-serif); }
+.public-recipe .recipe-planner-link { display: inline-flex; align-items: center; gap: .45rem; font-size: .87rem; font-weight: 650; }
+.public-recipe section { margin-block-start: 1.25rem; padding: clamp(1rem, 3vw, 1.5rem); }
+.public-recipe h2 { margin: 0 0 .8rem; }
+.public-recipe section ul li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--rule); }
+.public-recipe section ul li:last-child { border-bottom: 0; }
+.public-recipe section ul li span:last-child { color: var(--quiet); text-align: end; }
+.public-recipe small { color: var(--quiet); }
+.public-recipe .recipe-liquid { margin-bottom: .8rem; color: var(--quiet); }
+.public-recipe .recipe-method { list-style: decimal; padding-inline-start: 1.6rem; }
+.public-recipe .recipe-method li { padding-inline-start: .25rem; line-height: 1.65; }
+.public-recipe .recipe-method li + li { margin-block-start: .85rem; }
+.public-recipe .recipe-method li::marker { color: var(--rust); font-weight: 700; }

@@ -1,0 +1,164 @@
+/* The recipe index uses the same paper, photographs and typography as the kitchen. */
+.cookbook-layout {
+  font-family: "Ulam Montserrat", "Segoe UI", sans-serif;
+}
+.cookbook-layout {
+  --book-paper: #fffefa;
+  --book-line: #e5d6bf;
+  --book-muted: #695a48;
+  --book-green: #30553e;
+  --book-orange: #903d16;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: .85rem;
+  padding-block: clamp(1.4rem, 3vw, 2.35rem) 1.25rem;
+  color: var(--menu-ink);
+}
+.cookbook-tools { display: flex; align-items: stretch; gap: .65rem; min-width: 0; }
+.cookbook-search { display: flex; flex: 1; align-items: center; gap: .6rem; min-width: 0; min-height: 2.7rem; padding-inline: .9rem; border: 1px solid #cdb99a; border-radius: .6rem; background: var(--book-paper); color: var(--book-muted); }
+.cookbook-search:focus-within { outline: 2px solid #945024; outline-offset: 1px; }
+.cookbook-search > svg { flex: none; }
+.k-app .cookbook-search input { width: 100%; min-width: 0; min-height: 2.6rem; padding: 0; border: 0; box-shadow: none; outline: none; background: transparent; color: var(--menu-ink); font-family: inherit; font-size: .92rem; }
+.cookbook-search input::placeholder { color: #756651; opacity: 1; }
+.cookbook-filter-button { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: .45rem; min-height: 2.6rem; padding: .4rem .85rem; border: 1px solid #c9b494; border-radius: .6rem; background: #fff8ec; color: #624329; font-size: .83rem; font-weight: 650; }
+.cookbook-filter-button:hover { background: #f8ecd8; }
+.cookbook-filter-button b { display: grid; min-width: 1.2rem; height: 1.2rem; place-items: center; border-radius: 50%; background: var(--book-orange); color: white; font-size: .72rem; }
+.cookbook-index { display: grid; gap: .35rem; padding-block-end: .75rem; border-block-end: 1px solid var(--book-line); }
+.cookbook-index-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
+.cookbook-index h2 { margin: 0; font: 700 1.12rem/1.2 var(--menu-serif); }
+.protein-filters.cookbook-categories { flex-wrap: wrap; overflow: visible; }
+.cookbook-categories button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; padding-inline: .5rem; }
+.cookbook-categories button :is(img, svg) { flex: none; width: 1.1rem; height: 1.1rem; object-fit: contain; }
+.cookbook-categories small { font-size: .72rem; font-variant-numeric: tabular-nums; }
+.cookbook-fridge { display: inline-flex; align-items: center; gap: .3rem; min-height: 1.85rem; color: var(--book-green); font-size: .78rem; font-weight: 650; }
+.cookbook-fridge:hover { text-decoration: underline; text-underline-offset: .2em; }
+
+.cookbook-results { min-width: 0; }
+.cookbook-results-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem 0 clamp(1.25rem, 2vw, 1.65rem); }
+.cookbook-results-head h2 { margin: 0; font: 700 clamp(1.35rem, 2.3vw, 1.65rem)/1.2 var(--menu-serif); letter-spacing: -.025em; }
+.cookbook-results-head h2 small { display: inline-block; margin-inline-start: .55rem; color: var(--book-muted); font: 500 .78rem/1.4 "Ulam Montserrat", "Segoe UI", sans-serif; letter-spacing: 0; }
+.cookbook-sort { display: inline-flex; align-items: center; position: relative; flex: none; color: #5e4a34; }
+.cookbook-sort svg { position: absolute; pointer-events: none; }
+.cookbook-sort svg:first-child { left: .2rem; }
+.cookbook-sort svg:last-child { right: .05rem; }
+.cookbook-sort select { appearance: none; min-height: 2.1rem; padding: .3rem 1.1rem .3rem 1.5rem; border: 0; border-radius: .3rem; background: transparent; color: inherit; font-size: .81rem; font-weight: 630; cursor: pointer; }
+.cookbook-sort select:hover { background: #f5ead7; }
+.cookbook-applied { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: -.1rem 0 .7rem; }
+.cookbook-applied :is(button, a) { display: inline-flex; align-items: center; gap: .4rem; min-height: 1.9rem; padding: .28rem .6rem; border: 1px solid #c8d2bd; border-radius: .45rem; background: #eef2e7; color: var(--book-green); font-size: .78rem; font-weight: 600; }
+.cookbook-list { margin: 0; padding: 0; border: 1px solid var(--book-line); border-radius: .85rem; background: var(--book-paper); list-style: none; }
+.cookbook-entry { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.cookbook-entry > div { grid-column: 1 / -1; }
+.cookbook-entry[data-open] { background: #fcf4e6; }
+.cookbook-entry:first-child { border-start-start-radius: .85rem; border-start-end-radius: .85rem; }
+.cookbook-entry + .cookbook-entry { border-block-start: 1px solid var(--book-line); }
+.cookbook-entry:first-child .cookbook-dish { border-start-start-radius: .85rem; border-start-end-radius: .85rem; }
+.cookbook-entry:last-child:not([data-open]) .cookbook-dish { border-end-start-radius: .85rem; border-end-end-radius: .85rem; }
+.cookbook-dish { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto 1rem; align-items: center; gap: clamp(.6rem, 2cqi, 1rem); width: 100%; min-height: 4.9rem; padding: .42rem 1.08rem; scroll-margin-block: .6rem; text-align: start; }
+.cookbook-dish:hover, .cookbook-dish[aria-expanded="true"] { background: #fcf4e6; }
+.k-app .cookbook-dish:focus-visible { outline-offset: -3px; }
+.cookbook-photo { justify-self: center; width: 4.05rem; height: 4.05rem; object-fit: contain; }
+.cookbook-dish-text { min-width: 0; }
+.cookbook-dish-text > strong { display: block; color: var(--menu-ink); font: 700 clamp(1.08rem, .85rem + 1cqi, 1.36rem)/1.15 var(--menu-serif); letter-spacing: -.018em; overflow-wrap: anywhere; }
+.cookbook-dish-text > strong svg { display: inline; margin-inline-start: .4rem; color: #a04e37; vertical-align: middle; }
+.cookbook-dish-text small { display: block; margin-block-start: .2rem; color: var(--book-muted); font-size: .77rem; line-height: 1.4; }
+.cookbook-estimate { color: #26563f; font-size: .98rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cookbook-estimate[data-missing] { color: var(--book-muted); font-size: .78rem; }
+.cookbook-chevron { color: #756449; }
+.cookbook-dish[aria-expanded="true"] .cookbook-chevron { transform: rotate(180deg); }
+.cookbook-entry .meal-card[data-featured] > div { max-width: none; border: none; border-radius: 0 0 .85rem .85rem; box-shadow: none; background: var(--book-paper); }
+.cookbook-entry .meal-card[data-featured] > div > div { padding: .25rem clamp(.65rem, 2.75cqi, 1.35rem) 1rem; }
+.cookbook-favorite { grid-column: 2; grid-row: 1; align-self: center; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-inline-end: .8rem; border: 1px solid #d8c6ac; border-radius: 50%; background: var(--book-paper); color: #805e48; }
+.cookbook-favorite:hover, .cookbook-favorite[aria-pressed="true"] { border-color: #c58a72; background: #fbeadf; color: #94432c; }
+.cookbook-entry .recipe-tabs .card-actions { justify-content: flex-end; align-items: center; gap: .6rem; }
+.cookbook-entry .card-actions .primary.recipe-cart-add, .cookbook-show-cart { width: auto; min-height: 2.45rem; margin: 0; padding: .5rem .85rem; border-radius: .5rem; background: var(--cart-orange); color: #fff9ed; font: 650 .85rem/1.25 "Ulam Montserrat", "Segoe UI", sans-serif; transition: none; }
+.cookbook-entry .card-actions .primary.recipe-cart-add:enabled:hover, .cookbook-show-cart:hover { background: var(--cart-orange-dark); }
+.cookbook-entry .card-actions .primary.recipe-cart-add[data-added], .cookbook-entry .card-actions .primary.recipe-cart-add[data-added]:hover { min-width: 0; padding-inline: .1rem; background: transparent; color: var(--book-green); cursor: default; }
+.cookbook-show-cart { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.cookbook-cart-note { color: var(--book-muted); font-size: .85rem; }
+.cookbook-entry .recipe-notebook { --notebook-gutter: 0rem; }
+.cookbook-entry .notebook-page::before { content: none; }
+.cookbook-entry .cookbook-ingredient-heading { flex-direction: row; align-items: center; padding: .25rem .7rem; }
+.cookbook-entry .cookbook-ingredient-heading h4 { padding: 0; }
+.cookbook-entry .notebook-amount { flex: 1; min-width: 0; align-self: center; padding: .32rem .7rem; }
+.cookbook-empty { display: grid; justify-items: center; gap: .6rem; padding: clamp(1.5rem, 5vw, 2.8rem) 1rem; border: 1px solid var(--book-line); border-radius: .85rem; background: var(--book-paper); text-align: center; }
+.cookbook-empty > svg { color: #9c673c; }
+.cookbook-empty h3 { font: 700 1.45rem/1.25 var(--menu-serif); }
+.cookbook-empty p { max-width: 45ch; color: var(--book-muted); font-size: .86rem; line-height: 1.5; }
+.cookbook-empty button { margin-block-start: .35rem; }
+
+dialog.cookbook-dialog { width: min(30rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 1px solid #d6cdb9; border-radius: .9rem; }
+.cookbook-dialog::backdrop { background: #30271980; }
+.cookbook-dialog-inner { display: flex; flex-direction: column; max-height: calc(100dvh - 2.2rem); }
+.cookbook-dialog header { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1.2rem; border-block-end: 1px solid #d0dcc7; background: #e8efe2; color: #293f2f; }
+.cookbook-dialog h2 { font: 700 1.7rem/1.18 var(--menu-serif); letter-spacing: -.025em; }
+.cookbook-close { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .45rem; }
+.cookbook-close:hover { background: #d8e3d2; }
+.cookbook-options { padding: 1.1rem 1.2rem; }
+.cookbook-options fieldset { min-width: 0; padding: 0; border: none; }
+.cookbook-options fieldset + fieldset { margin-block-start: 1.15rem; }
+.cookbook-options legend { margin-block-end: .5rem; color: #344532; font-size: .88rem; font-weight: 700; }
+.cookbook-options fieldset > div { display: flex; flex-wrap: wrap; gap: .32rem; }
+.cookbook-options label { position: relative; }
+.cookbook-options label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cookbook-options label span { display: grid; place-items: center; min-height: 2.15rem; padding: .36rem .65rem; border: 1px solid #cdd4c2; border-radius: .45rem; color: #43513b; font-size: .8rem; font-weight: 550; }
+.cookbook-options input:checked + span { border-color: #355a41; background: #355a41; color: white; }
+.cookbook-options input:focus-visible + span { outline: 2px solid #854616; outline-offset: 2px; }
+.cookbook-bands label { flex: 1; min-width: 2.6rem; }
+.cookbook-bands label span { padding-inline: .3rem; }
+.cookbook-options .finder-fold { margin: 1rem 0 0; padding: .75rem 0 0; border: none; border-top: 1px solid #d9dfd0; border-radius: 0; background: transparent; box-shadow: none; color: #344b37; }
+.cookbook-options .finder-fold summary { font-size: .84rem; }
+.cookbook-options .finder-fold p { font-size: .8rem; }
+.cookbook-dialog .editor-footer { gap: .5rem; padding: .7rem 1.2rem; }
+.cookbook-reset { color: #5a5b48; text-decoration: underline; text-underline-offset: .2em; font-size: .77rem; font-weight: 600; }
+.cookbook-dialog .editor-action { gap: .35rem; margin-inline-start: auto; }
+.cookbook-dialog-fridge { display: none; }
+
+@container (max-width: 27rem) {
+  .cookbook-dish { grid-template-columns: 3.1rem minmax(0, 1fr) auto .8rem; min-height: 4.6rem; gap: .45rem; padding: .48rem .65rem; }
+  .cookbook-photo { width: 3.1rem; height: 3.1rem; }
+  .cookbook-estimate { font-size: .87rem; }
+  .cookbook-estimate[data-missing] { max-width: 6.2ch; text-align: end; white-space: normal; }
+}
+@container (max-width: 21rem) {
+  .cookbook-dish { grid-template-columns: 3rem minmax(0, 1fr) .9rem; column-gap: .65rem; row-gap: .2rem; padding-block: .65rem; }
+  .cookbook-photo { grid-column: 1; grid-row: 1 / 3; }
+  .cookbook-dish-text { grid-column: 2; }
+  .cookbook-estimate { grid-column: 2; }
+  .cookbook-estimate[data-missing] { max-width: none; text-align: start; white-space: normal; }
+  .cookbook-chevron { grid-column: 3; grid-row: 1 / 3; }
+}
+@media (max-width: 68rem) {
+  .cookbook-dialog-fridge { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin-top: .35rem; color: #30553e; font-size: .82rem; font-weight: 650; }
+}
+@media (max-width: 49rem) {
+  .cookbook-layout { row-gap: .7rem; padding-block-start: 1rem; }
+  .cookbook-results-head { padding: 0 0 1.1rem; }
+}
+@media (max-width: 41rem) {
+  .cookbook-categories small { display: none; }
+}
+@media (max-width: 35rem) {
+  .cookbook-categories button { flex: 1 1 28%; }
+  .cookbook-tools { gap: .4rem; }
+  .cookbook-filter-button { padding-inline: .65rem; font-size: .78rem; }
+  .cookbook-results-head h2 small { display: block; margin: .12rem 0 0; }
+  .cookbook-dialog .editor-footer { padding-inline: .8rem; }
+}
+@media (max-width: 23rem) {
+  .cookbook-tools .cookbook-filter-button { min-width: 2.75rem; }
+  .cookbook-tools .cookbook-filter-button > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .cookbook-categories button { gap: .15rem; padding-inline: .1rem; font-size: .76rem; }
+  .cookbook-options .cookbook-bands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (pointer: coarse) {
+  .cookbook-layout :is(.cookbook-categories button, .cookbook-filter-button, .cookbook-search input, .cookbook-sort select, .cookbook-applied button, .cookbook-fridge),
+  .cookbook-dialog :is(.cookbook-close, .cookbook-options label span, .editor-action, .cookbook-reset) { min-height: 44px; }
+  .cookbook-favorite, .cookbook-show-cart, .cookbook-entry .card-actions .primary.recipe-cart-add { min-height: 44px; }
+  .cookbook-favorite, .cookbook-close { min-width: 44px; }
+  .k-app .cookbook-search input { font-size: 1rem; }
+}
+.cookbook-public-index h1 { font: 700 2.4rem/1.2 var(--menu-serif); }
+.cookbook-public-index ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .3rem 1rem; }
+.cookbook-public-index li a, .cookbook-permalink { color: #754120; text-decoration: underline; text-underline-offset: .18em; }
+.cookbook-public-index li a { display: inline-block; padding-block: .45rem; }
+.cookbook-permalink { display: inline-flex; align-items: center; gap: .3rem; margin: .6rem 1rem .85rem; font-size: .8rem; }

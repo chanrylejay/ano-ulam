@@ -1,23 +1,56 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { usePathname } from "next/navigation";
-import { format } from "date-fns";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ArrowUpDown, Home, Search, ShoppingCart } from "lucide-react";
+import Link from "next/link";
+import { RegionSelect } from "@/components/MarketPreferences";
+import { useKitchen } from "@/components/Kitchen";
+import { ingredients } from "@/lib/basket";
+import { regionalSource, regions } from "@/lib/regions";
+import { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
+import { ArrowDown, ArrowRight, ArrowUp, MapPin, Search, ShoppingCart } from "lucide-react";
+import { KitchenPageHeader } from "@/components/KitchenPageHeader";
+import { DateLabel } from "@/components/KitchenShell";
+import { stickerPath } from "@/lib/pantry-stickers";
+import "./prices.css";
 import { Footer } from "@/components/Footer";
-import type { Price, Commodity } from "@/lib/db";
 
-type PriceWithCommodity = Price & { commodities: Commodity };
+type PriceWithCommodity = {
+  id: string;
+  price_prevailing: number;
+  commodities: { name: string; category: string; original_name?: string };
+  recipeIngredients?: string[];
+  unit?: string;
+};
+const regionalCategory: Record<string,string> = {
+  Karne: "pork",
+  Isda: "fish",
+  "Gulay at rekado": "lowland-vegetables",
+};
+function regionalRows(prices: Record<string, number>): PriceWithCommodity[] {
+  return Object.entries(prices).map(([key, price]) => {
+    const matches = Array.from(ingredients.values()).filter((need) =>
+      need.daKey === key || (need.name === "Mantika" && key === "Cooking Oil (Palm) 1 L")
+    );
+    const first = matches[0];
+    const category = first?.name === "Itlog" ? "eggs" : regionalCategory[first?.section] || "others";
+    const unit = first?.name === "Mantika" ? " / 1 L" : first?.unit === "pc" ? "/pc" : "/kg";
+    return {
+      id: key,
+      price_prevailing: price,
+      commodities: { name: first?.name || key, category },
+      recipeIngredients: matches.map((need) => need.name),
+      unit,
+    };
+  });
+}
 
 const tabCategories = [
   { value: "all", label: "All" },
-  { value: "meats", label: "Meats" },
-  { value: "vegetables", label: "Veggies" },
+  { value: "meats", label: "Meat, fish & eggs" },
+  { value: "vegetables", label: "Vegetables" },
   { value: "fruits", label: "Fruits" },
   { value: "spices", label: "Spices" },
-  { value: "others", label: "Others" },
+  { value: "others", label: "Other" },
 ];
 
 function getSimpleCategory(category: string): string {
@@ -30,12 +63,6 @@ function getSimpleCategory(category: string): string {
   if (fruits.includes(category)) return "fruits";
   if (spices.includes(category)) return "spices";
   return "others";
-}
-
-function getPriceColor(price: number): string {
-  if (price <= 100) return "text-emerald-600";
-  if (price <= 250) return "text-amber-600";
-  return "text-rose-600";
 }
 
 function getPriceUnit(category: string, name: string): string {
@@ -100,8 +127,11 @@ function getEmojiForItem(name: string): string {
 }
 
 export default function PricesPage() {
+  const { home, pantryReady } = useKitchen();
+  const region = home.region;
+  const [retry, setRetry] = useState(0);
   const [prices, setPrices] = useState<PriceWithCommodity[]>([]);
-  const [filteredPrices, setFilteredPrices] = useState<PriceWithCommodity[]>([]);
+
   const [selectedTab, setSelectedTab] = useState("all");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [searchQuery, setSearchQuery] = useState("");
@@ -109,43 +139,34 @@ export default function PricesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const pathname = usePathname();
 
   useEffect(() => {
-    fetchPrices();
-  }, []);
-
-  useEffect(() => {
-    filterAndSort();
-  }, [prices, selectedTab, sortOrder, searchQuery]);
-
-  async function fetchPrices() {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const response = await fetch("/api/prices", { cache: "no-store" });
-      if (!response.ok) {
-        setPrices([]);
-        return;
-      }
-      let data;
+    if (!pantryReady) return;
+    const controller = new AbortController();
+    setIsLoading(true);
+    setPrices([]);
+    setDate("");
+    setError(null);
+    async function fetchPrices() {
       try {
-        data = await response.json();
+        const url = region === "ncr" ? "/api/prices" : "/api/prices?region=" + region;
+        const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        setPrices(region === "ncr" ? data.prices : regionalRows(data.prices));
+        setDate(data.date || "");
       } catch {
-        setPrices([]);
-        return;
+        if (!controller.signal.aborted) setError("Walang makuhang tala para sa " + regions[region] + ".");
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
       }
-      setPrices(data.prices || []);
-      setDate(data.date || "");
-    } catch {
-      setError("Can't connect to server. Please try again.");
-      setPrices([]);
-    } finally {
-      setIsLoading(false);
     }
-  }
+    fetchPrices();
+    return () => controller.abort();
+  }, [region, pantryReady, retry]);
 
-  function filterAndSort() {
+  const filteredPrices = useMemo(() => {
     let filtered = [...prices];
 
     if (selectedTab !== "all") {
@@ -158,7 +179,8 @@ export default function PricesPage() {
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
       filtered = filtered.filter((p) =>
-        (p.commodities?.name || "").toLowerCase().includes(query)
+        [p.commodities?.name, p.commodities?.original_name, ...(p.recipeIngredients || [])]
+          .some(name => name?.toLowerCase().includes(query))
       );
     }
 
@@ -168,207 +190,99 @@ export default function PricesPage() {
       return sortOrder === "asc" ? priceA - priceB : priceB - priceA;
     });
 
-    setFilteredPrices(filtered);
-  }
+    return filtered;
+  }, [prices, selectedTab, sortOrder, searchQuery]);
 
-  if (error && prices.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-amber-50 to-orange-50 px-4">
-        <div className="text-center space-y-4 max-w-sm">
-          <div className="text-5xl">😕</div>
-          <p className="text-amber-900 font-bold text-xl">{error}</p>
-          <button
-            onClick={() => {
-              setError(null);
-              fetchPrices();
-            }}
-            className="inline-flex items-center gap-2 bg-amber-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-amber-700 transition-colors"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
+  function resetFilters() {
+    setSearchQuery("");
+    setSelectedTab("all");
   }
 
   return (
-    <div className="min-h-screen pb-20 bg-gradient-to-b from-amber-50 to-orange-50">
-      {/* Header */}
-      <header className="bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white pt-10 pb-16 px-4 shadow-lg relative">
-        <Button
-          variant="ghost"
-          className="absolute top-4 left-4 text-sm text-white/80 hover:text-white hover:bg-white/20"
-          onClick={() => (window.location.href = "/")}
-        >
-          <Home className="w-4 h-4 mr-1" />
-          Back
-        </Button>
-
-        <div className="max-w-2xl mx-auto text-center">
-          <h1 className="text-5xl sm:text-6xl md:text-[4rem] md:leading-none font-black mb-4 leading-none tracking-tight">
-            Presyo Ngayon
-          </h1>
-          {date ? (
-            <span className="inline-block bg-white/20 text-white rounded-full px-4 py-1.5 text-sm">
-              {format(new Date(date), "MMMM d, yyyy")}
+    <div className="k-app min-h-screen bg-gradient-to-b from-amber-50 to-orange-50">
+      <KitchenPageHeader title={<>Presyo <em>Ngayon</em></>} variant="ingredients"
+        detail={<><MapPin size={15} aria-hidden="true" /> {regions[region]}{date && <> · <DateLabel day={date} locale="en-PH" /></>}</>}
+        art={<>
+          <Image src={stickerPath("Pechay")} width={120} height={120} alt="" unoptimized />
+          <Image src={stickerPath("Kamatis")} width={120} height={120} alt="" unoptimized />
+        </>}
+      />
+      <main id="main-content" tabIndex={-1} className="k-wrap kitchen-paper market-board" lang="en">
+        <div className="market-board-tools">
+          <label className="market-lookup">
+            <span>Find an ingredient</span>
+            <span className="market-lookup-field"><Search size={17} aria-hidden="true" />
+              <input type="search" placeholder="Search prices" value={searchQuery}
+                onChange={event => setSearchQuery(event.target.value)} />
             </span>
-          ) : (
-            <span className="inline-block bg-white/20 text-white rounded-full px-4 py-1.5 text-sm">
-              Loading...
-            </span>
-          )}
+          </label>
+          <RegionSelect english label="Market region" />
         </div>
-      </header>
-
-      <main
-        id="main-content"
-        className="max-w-2xl mx-auto px-4 py-6"
-        aria-live="polite"
-        aria-atomic="false"
-      >
-        {/* Search Bar */}
-        <div className="relative mb-4">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search prices... (e.g., Bangus, Chicken)"
-            className="w-full pl-12 pr-4 py-4 text-base rounded-xl border-2 border-gray-200 bg-white shadow-sm focus:border-amber-500 focus:ring-2 focus:ring-amber-200 focus:outline-none transition-colors"
-            aria-label="Search commodity prices"
-          />
-        </div>
-
-        {/* Category Tabs */}
-        <div className="flex flex-nowrap gap-2 mb-3 overflow-x-auto pb-1 scrollbar-hide">
-          {tabCategories.map((tab) => (
-            <button
-              key={tab.value}
-              onClick={() => setSelectedTab(tab.value)}
-              className={`shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-colors whitespace-nowrap ${
-                selectedTab === tab.value
-                  ? "bg-amber-500 text-white shadow-sm"
-                  : "bg-white text-amber-700 border border-amber-200 hover:bg-amber-50"
-              }`}
-            >
-              {tab.label}
-            </button>
+        <div className="market-board-categories" role="group" aria-label="Market categories">
+          {tabCategories.map(tab => (
+            <button type="button" key={tab.value} aria-pressed={selectedTab === tab.value}
+              onClick={() => setSelectedTab(tab.value)}>{tab.label}</button>
           ))}
         </div>
-
-        {/* Sort row */}
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm text-gray-500">
-            {filteredPrices.length} item{filteredPrices.length !== 1 ? "s" : ""}
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
-            aria-pressed={sortOrder === "asc"}
-            aria-label={`Sort prices ${sortOrder === "asc" ? "high to low" : "low to high"}`}
-            className="gap-1 font-semibold"
-          >
-            <ArrowUpDown className="w-4 h-4" />
-            {sortOrder === "asc" ? "Low to High" : "High to Low"}
-          </Button>
+        <div className="market-board-caption">
+          <h2><span role="status">{isLoading || error ? "Market prices" : filteredPrices.length + (filteredPrices.length === 1 ? " item" : " items")}</span></h2>
+          <span className="paper-note">DA Bantay Presyo{region !== "ncr" && <> · <a className="paper-link" href={regionalSource}>AnoMura</a></>}</span>
         </div>
-
-        {/* Loading */}
-        {isLoading && (
-          <Card className="border-gray-200 bg-white shadow-sm">
-            <CardContent className="p-0 divide-y divide-gray-100">
-              {[...Array(10)].map((_, i) => (
-                <div key={i} className="flex items-center justify-between px-3 py-2.5 animate-pulse">
-                  <div className="h-4 w-36 bg-gray-100 rounded" />
-                  <div className="h-4 w-20 bg-gray-100 rounded" />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Price List — receipt style */}
-        {!isLoading && filteredPrices.length > 0 && (
-          <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
-            <CardContent className="p-0">
-              <ul className="divide-y divide-gray-100" aria-label="Commodity prices">
-                {filteredPrices.map((price) => {
-                  const category = price.commodities?.category || "";
-                  const name = price.commodities?.name || "Unknown";
-                  const unit = getPriceUnit(category, name);
-                  const priceValue = price.price_prevailing || 0;
-
-                  return (
-                    <li
-                      key={price.id}
-                      className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-amber-50/50 transition-colors"
-                    >
-                      <span className="text-sm font-medium text-gray-800 truncate min-w-0">
-                        {getEmojiForItem(name)} {name}
-                      </span>
-                      <span className={`text-sm font-bold shrink-0 tabular-nums ${getPriceColor(priceValue)}`}>
-                        ₱{priceValue.toFixed(2)}{unit}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* No Data */}
-        {!isLoading && prices.length === 0 && (
-          <Card className="border-gray-200 bg-gradient-to-br from-amber-50 to-orange-50">
-            <CardContent className="text-center p-12">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 mb-4">
-                <ShoppingCart className="w-8 h-8 text-amber-600" />
-              </div>
-              <p className="text-amber-900 font-bold text-xl mb-2">
-                No price data available yet.
-              </p>
-              <p className="text-amber-700 text-lg mb-1">Check back later! 🛒</p>
-              <p className="text-sm text-amber-600 mt-4">
-                New prices will be available on the next update.
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Filter Empty */}
-        {!isLoading && prices.length > 0 && filteredPrices.length === 0 && (
-          <Card className="border-gray-200 bg-amber-50">
-            <CardContent className="text-center p-8">
-              <Search className="w-12 h-12 text-amber-400 mx-auto mb-4" />
-              <p className="text-amber-800 font-medium">No results found</p>
-              <p className="text-sm text-amber-600 mt-1">
-                Try a different category or search term
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Bottom nav */}
-        {pathname !== "/" && prices.length > 0 && (
-          <div className="flex flex-col gap-3 pt-6">
-            <a
-              href="/"
-              className="flex items-center justify-center gap-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-bold py-3.5 rounded-xl shadow-sm hover:shadow-md transition-all text-lg"
-            >
-              🏠 Back to Home
-            </a>
-            <a
-              href="/ulam"
-              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white py-3 text-sm font-medium text-amber-700 transition-all hover:bg-amber-50"
-            >
-              🍲 Lahat ng Ulam
-            </a>
+        {isLoading ? <p className="paper-panel paper-state" role="status">Loading prices…</p>
+          : error ? <div className="paper-panel paper-state" role="status">
+            <h3>Couldn’t load prices for {regions[region]}.</h3>
+            <button className="paper-action" type="button" onClick={() => setRetry(v => v + 1)}>Try again</button>
           </div>
-        )}
+          : !prices.length ? <div className="paper-panel paper-state">
+            <h3>No report for this region yet</h3><p className="paper-note">Choose another market region to see its prices.</p>
+          </div>
+          : !filteredPrices.length ? <div className="paper-panel paper-state">
+            <h3>No matching items</h3><p className="paper-note">Try another ingredient or browse all market prices.</p>
+            <button className="paper-action" onClick={resetFilters}>Clear filters</button>
+          </div> : (
+            <div className="paper-panel market-table-wrap">
+              <table className="market-table">
+                <caption className="sr-only">Market prices in {regions[region]}{date && " on " + date}</caption>
+                <thead><tr>
+                  <th scope="col">Market item</th>
+                  <th scope="col" aria-sort={sortOrder === "asc" ? "ascending" : "descending"}>
+                    <button type="button" title={sortOrder === "asc" ? "Lowest first" : "Highest first"}
+                      aria-label={sortOrder === "asc" ? "Sort prices high to low" : "Sort prices low to high"}
+                      onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}>
+                      Price {sortOrder === "asc" ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+                    </button>
+                  </th>
+                </tr></thead>
+                <tbody>{filteredPrices.map(item => {
+                  const { name, category } = item.commodities;
+                  const unit = (item.unit || getPriceUnit(category, name)).trim();
+                  const names = item.recipeIngredients || [];
+                  const emoji = getEmojiForItem(name);
+                  const sticker = emoji !== "🛒" && (names[0] || (category === "eggs" && "Itlog"));
+                  return (
+                    <tr key={item.id}>
+                      <th scope="row"><div className="market-item">
+                        <span className="market-item-art" aria-hidden="true">
+                          {sticker ? <Image src={stickerPath(sticker)} width={28} height={28} alt="" loading="lazy" unoptimized />
+                            : emoji === "🛒" ? <ShoppingCart size={16} /> : emoji}
+                        </span>
+                        <div>{name}
+                          {names.length > 0 && <Link prefetch={false} className="market-recipes"
+                            aria-label={"See recipes with " + names.join(" or ")}
+                            href={"/ulam?" + new URLSearchParams(names.map(n => ["sangkap", n])).toString()}>
+                            See recipes <ArrowRight size={12} aria-hidden="true" />
+                          </Link>}
+                        </div>
+                      </div></th>
+                      <td><strong>₱{item.price_prevailing.toFixed(2)}</strong><small>{unit}</small></td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table>
+            </div>
+          )}
       </main>
-
-      <Footer />
+      <Footer english section="prices" />
     </div>
   );
 }

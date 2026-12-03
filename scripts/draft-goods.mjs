@@ -291,7 +291,7 @@ const out = drafts.map((d) => {
       .map(({ p, role }) => ({
         name: p.name,
         amount: p.amount,
-        cost: role === "charged" ? pantryItemPrice(p.name) : null,
+        cost: role === "charged" ? pantryItemPrice(p.name, p.amount) : null,
         optional: role === "optional",
       })),
     pantryTotal: pantryCost({ pantryItems: d.pantryItems || [] }),

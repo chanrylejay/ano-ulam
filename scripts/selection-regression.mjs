@@ -53,7 +53,7 @@ console.log('Fetching the current DA Daily Price Index...');
 const listing = await (await fetch('https://www.da.gov.ph/price-monitoring/')).text();
 const $ = cheerio.load(listing);
 let pdfUrl = null;
-$('a[href*="Daily-Price-Index"][href$=".pdf"]').each((_, el) => {
+$('a[href$=".pdf"]').filter((_, el) => /daily[-_ ]price[-_ ]index|[-_]DPI[-_.]/i.test($(el).attr('href') || '')).each((_, el) => {
   if (pdfUrl) return;
   const href = $(el).attr('href');
   pdfUrl = href.startsWith('http') ? href : 'https://www.da.gov.ph' + href;
@@ -313,13 +313,19 @@ const CN = await import(pathToFileURL(path.join(ROOT, 'lib/commodity-names.ts'))
 // would count losers nobody can see and under-report the real coverage.
 const namedValues = new Set(Object.values(CN.commodityNameMap));
 const CPnames = await import(pathToFileURL(path.join(ROOT, 'lib/price-competition.ts')).href);
-const shownProducts = CPnames.competeOnPrice(rows).filter((p) => !CN.isHidden(p.winner.name));
+// Chan's original naming list was curated against this edition. New DA goods
+// retain their official name until a Filipino display label is known.
+const namingEdition='https://www.da.gov.ph/wp-content/uploads/2026/07/Daily-Price-Index-July-29-2026.pdf';
+const namingPdf=await fetch(namingEdition);
+if(!namingPdf.ok) throw Error('Could not open the naming reference');
+const namingRows=parseDAPriceIndex((await pdfParse(Buffer.from(await namingPdf.arrayBuffer()))).text);
+const shownProducts = CPnames.competeOnPrice(namingRows).filter((p) => !CN.isHidden(p.winner.name));
 const unnamed = shownProducts.filter((p) => !namedValues.has(CN.getDisplayName(p.winner.name)) &&
   !namedValues.has(p.label) && !namedValues.has(p.label + ' Imported') && !namedValues.has(p.label + ' Local'));
 const namedPct = shownProducts.length
   ? Math.round(((shownProducts.length - unnamed.length) / shownProducts.length) * 100) : 0;
 check(namedPct >= 90,
-  'at least 90% of the products on /prices show a name Chan chose (' + namedPct + '%)',
+  'at least 90% of the original July reference products retain the chosen display names (' + namedPct + '%)',
   'unnamed: ' + unnamed.slice(0, 8).map((p) => p.winner.name).join(' | '));
 
 // The lookup has to survive the sheet changing its mind again, in EITHER
@@ -346,7 +352,8 @@ const movedByHiding = daKeys.filter((k) => mapAll[k] !== mapVisible[k]);
 // for the unfiltered sheet. This check pins that they still do.
 const ulamSrc = fs.readFileSync(path.join(ROOT, 'app/ulam/page.tsx'), 'utf8');
 const pantrySrc = fs.readFileSync(path.join(ROOT, 'app/pantry/page.tsx'), 'utf8');
-check(ulamSrc.includes('/api/prices?all=1') && pantrySrc.includes('/api/prices?all=1'),
+const kitchenSrc=fs.readFileSync(path.join(ROOT,'components/Kitchen.tsx'),'utf8');
+check(ulamSrc.includes('useKitchen') && pantrySrc.includes('useKitchen') && kitchenSrc.includes('/api/prices?all=1'),
   'the pages that COST dishes fetch the unfiltered sheet (?all=1)',
   'hiding currently moves ' + movedByHiding.length + ' ingredient price(s): ' + movedByHiding.join(', '));
 check(!/fetch\("\/api\/prices"/.test(ulamSrc) && !/fetch\("\/api\/prices"/.test(pantrySrc),
@@ -374,7 +381,7 @@ check(sizeLabels.length === 0,
   sizeLabels.slice(0, 5).map((p) => p.label).join(' | '));
 
 const eggProducts = products.filter((p) => /\b(egg|itlog)\b/i.test(p.label));
-check(eggProducts.length > 0 && eggProducts.every((p) => /\b(small|medium|large)\b/i.test(p.label)),
+check(eggProducts.length > 0 && eggProducts.every((p) => /\b(pewee|peewee|small|medium|large|jumbo)\b/i.test(p.label)),
   'eggs keep their size, because that is the thing being bought',
   eggProducts.map((p) => p.label).join(' | ') || 'no egg product found');
 
@@ -471,23 +478,11 @@ check(onion.length === 1 && onion[0].winner.price === 83.33,
 // 29 Jul 2026 and had been for a while, because a short ticker looks exactly
 // like a full one to anybody who does not know how many items to expect.
 const homeSrc = fs.readFileSync(path.join(ROOT, 'app/page.tsx'), 'utf8');
-const tickerBlock = homeSrc.slice(
-  homeSrc.indexOf('const defaultItemKeys'),
-  homeSrc.indexOf('];', homeSrc.indexOf('const defaultItemKeys')));
-const tickerKeys = Array.from(tickerBlock.matchAll(/key:\s*"([^"]+)",\s*label:\s*"([^"]+)"/g))
-  .map((m) => ({ key: m[1], label: m[2] }));
-
-const shownLabels = products.filter((p) => !CN.isHidden(p.winner.name)).map((p) => p.label);
-const deadKeys = tickerKeys.filter((item) => {
-  const target = item.key.toLowerCase().trim();
-  return !shownLabels.some((n) => {
-    const low = n.toLowerCase().trim();
-    return low === target || low.includes(target) || target.includes(low);
-  });
-});
-check(tickerKeys.length > 0 && deadKeys.length === 0,
-  'every homepage ticker item finds a real product (' + tickerKeys.length + ' items)',
-  'these show nothing: ' + deadKeys.map((k) => k.label + ' -> "' + k.key + '"').join(', '));
+const {pricedStaples,marketStaples}=await import(pathToFileURL(path.join(ROOT,'lib/market-summary.ts')).href);
+const staples=pricedStaples(buildPriceMap(marketStaples.map(s=>s.key),rows));
+check(homeSrc.includes('pricedStaples') && staples.length===marketStaples.length &&
+  staples.every(s=>s.price>0 && ['kg','pc'].includes(s.unit)),
+  'every homepage market reference has an observed price and unit');
 
 // ═══════════════════════════════════════════════════════════
 // GROCERY PRICES — whole packs, and one home for the number

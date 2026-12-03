@@ -1,0 +1,372 @@
+.fridge-column {
+  --dial-size: max(44px, 2.4rem);
+  --dial-inset: .26rem;
+}
+/* Keep the fridge control on the door frame, clear of even a full pile of stickers. */
+.fridge-column .fridge-case {
+  padding-inline-end: calc(var(--dial-size) + var(--dial-inset) * 2);
+}
+.fridge-settings-button {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: .52rem;
+  inset-inline-end: var(--dial-inset);
+  display: grid;
+  place-items: center;
+  width: var(--dial-size);
+  height: var(--dial-size);
+  border-radius: 50%;
+  color: #365d47;
+  cursor: pointer;
+}
+.fridge-settings-button::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #98b39f;
+  border-radius: inherit;
+  background: linear-gradient(155deg, #f1f6ec, #d1e2d1);
+  box-shadow: inset 0 1px 0 #fffdf3, 0 2px 2px #324d382c;
+}
+.fridge-settings-button svg { position: relative; }
+.fridge-settings-button:hover::before { border-color: #708e77; background: #e4eedf; }
+.fridge-settings-button:active::before { box-shadow: inset 0 1px 3px #45694f38; }
+.fridge-settings-button:focus-visible { outline: 2px solid #315c46; outline-offset: 1px; }
+
+.kitchen-settings-dialog {
+  --settings-ink: #273e30;
+  --settings-muted: #526258;
+  --settings-rule: #dce2d6;
+  --settings-pad: clamp(1rem, 3.6vw, 1.65rem);
+  position: fixed;
+  inset: 0;
+  width: min(32rem, calc(100% - 1.5rem));
+  max-width: none;
+  max-height: calc(100% - 1.5rem);
+  max-height: min(calc(100% - 1.5rem), calc(100dvh - 1.5rem));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: none;
+  border: 1px solid #aabdac;
+  border-radius: 1.1rem;
+  background: #fffdf8;
+  color: var(--settings-ink);
+  box-shadow: 0 16px 70px #1523194d, 0 2px 8px #15231929;
+}
+.kitchen-settings-dialog[open] { display: flex; flex-direction: column; }
+.pantry-studio > dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(28 38 30 / 52%);
+  backdrop-filter: blur(4px);
+}
+/* The active panel owns the backdrop. Earlier panels keep their position and native return focus. */
+.kitchen-settings-dialog[data-covered]:has(~ dialog[open]) {
+  opacity: 0;
+  pointer-events: none;
+}
+.kitchen-settings-dialog[data-covered]:has(~ dialog[open])::backdrop {
+  visibility: hidden;
+}
+.pantry-panel-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .12rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: .35rem;
+  border-radius: .45rem;
+  color: #42614a;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.pantry-panel-back:hover { background: #54795d12; }
+.pantry-panel-back:focus-visible {
+  outline: 2px solid #436b4b;
+  outline-offset: 1px;
+}
+.kitchen-settings-welcome {
+  position: relative;
+  flex: none;
+  isolation: isolate;
+  padding: 1.35rem calc(var(--settings-pad) + 4.8rem) 1.15rem var(--settings-pad);
+  border-bottom: 1px solid #cbd7c7;
+  background: linear-gradient(108deg, #edf3e7, #dce9d9);
+}
+.kitchen-settings-welcome h2 {
+  margin: 0;
+  font: 700 clamp(2.15rem, 4.2vw, 2.8rem)/1.07 Georgia, "Times New Roman", serif;
+  letter-spacing: -.04em;
+}
+.kitchen-settings-welcome h2:focus { outline: none; }
+.kitchen-settings-welcome h2 > span {
+  display: block;
+  margin-bottom: .3rem;
+  color: #456951;
+  font-family: var(--font-sans, system-ui), sans-serif;
+  font-size: .81rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.kitchen-settings-welcome h2 strong { font-weight: inherit; }
+.kitchen-settings-welcome h2 em { color: #3a5b45; font-weight: 400; }
+.kitchen-settings-welcome p {
+  margin: .56rem 0 0;
+  max-width: 45ch;
+  color: #415647;
+  font-size: .89rem;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+.kitchen-settings-art {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 1.2rem;
+  bottom: .85rem;
+  width: 4.5rem;
+  height: auto;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 3px 2px #45664524);
+  pointer-events: none;
+}
+.kitchen-settings-close { position: absolute; top: .35rem; right: .45rem; }
+.kitchen-settings-close button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: #435c49;
+  border-radius: 50%;
+}
+.kitchen-settings-close button:hover { background: #54795d12; }
+.kitchen-settings-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding-inline: var(--settings-pad);
+  scroll-padding-block: .65rem;
+}
+.kitchen-household { min-width: 0; margin: 0; padding: 1.05rem 0 .85rem; }
+.kitchen-household legend { float: left; width: 100%; margin-bottom: .6rem; font-size: .93rem; font-weight: 700; }
+.kitchen-portions {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .25rem;
+}
+.kitchen-portions label { position: relative; display: grid; cursor: pointer; }
+.kitchen-portions span {
+  display: grid;
+  place-items: center;
+  min-height: 2.05rem;
+  border: 1px solid #cbd6c7;
+  border-radius: .42rem;
+  background: #fffefa;
+  color: #3e5142;
+  font-size: .82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kitchen-portions label:hover span { background: #eef3e8; }
+.kitchen-portions input:checked + span { border-color: #325640; background: #325640; color: #fffdf4; }
+.kitchen-setting-row {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  min-height: 2.7rem;
+  padding: .5rem .15rem;
+  border-top: 1px solid var(--settings-rule);
+  text-align: start;
+  font-size: .96rem;
+  font-weight: 650;
+  color: var(--settings-ink);
+  cursor: pointer;
+}
+.kitchen-setting-row svg { flex: none; color: #55745c; }
+.kitchen-setting-row span { flex: 1 0 auto; }
+.kitchen-cart-motion span { flex-shrink: 1; }
+.kitchen-cart-motion input[type="checkbox"] {
+  flex: none;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  accent-color: #325640;
+}
+.kitchen-setting-row small {
+  min-width: 0;
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--settings-muted);
+  font-size: .79rem;
+  font-weight: 500;
+}
+.kitchen-setting-row:hover { color: #47764c; }
+.fridge-settings-button, .kitchen-setting-row, .kitchen-price-launch,
+.pantry-panel-back, .kitchen-settings-close button, .kitchen-settings-footer button, .kitchen-region-options button {
+  -webkit-tap-highlight-color: transparent;
+}
+.kitchen-setting-row:active { background: #edf2e9; }
+.kitchen-picker-dialog {
+  width: min(27rem, calc(100% - 2rem));
+  height: min(24rem, calc(100% - 2rem));
+  height: min(24rem, calc(100% - 2rem), calc(100dvh - 2rem));
+}
+.kitchen-picker-head {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem var(--settings-pad);
+  border-bottom: 1px solid #cbd7c7;
+  background: #e8f0e3;
+}
+.kitchen-picker-head h2 {
+  margin: 0;
+  font: 700 clamp(1.5rem, 4.5vw, 1.95rem)/1.1 Georgia, "Times New Roman", serif;
+  letter-spacing: -.03em;
+}
+.kitchen-picker-head h2:focus { outline: none; }
+.kitchen-picker-head form { flex: none; }
+.kitchen-picker-body {
+  flex: 1;
+  min-height: 0;
+  padding: .85rem var(--settings-pad);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #a1b59f transparent;
+}
+.kitchen-region { height: 100%; display: flex; flex-direction: column; }
+.kitchen-region-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .5rem;
+  padding-inline: .7rem;
+  margin: .15rem 0 .5rem;
+  border: 1px solid #bdcdbb;
+  border-radius: .45rem;
+  background: #fffefa;
+  color: #57715d;
+}
+.kitchen-region-search:focus-within { outline: 2px solid #436b4b; outline-offset: 1px; }
+.kitchen-settings-dialog .kitchen-region-search input {
+  min-height: 2.35rem;
+  border: 0;
+  padding: .3rem 0;
+  background: transparent;
+  font-size: .9rem;
+  outline: 0;
+}
+.kitchen-settings-dialog .kitchen-region-search input:focus-visible { outline: 0; }
+.kitchen-region-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: .2rem;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .15rem;
+  scrollbar-color: #a1b59f transparent;
+}
+.kitchen-region-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  min-height: 2.2rem;
+  padding: .4rem .6rem;
+  border-radius: .4rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+  font-size: .85rem;
+  line-height: 1.25;
+  color: #384e3e;
+}
+.kitchen-region-options button:hover { background: #f1f4ec; }
+.kitchen-region-options button[aria-pressed="true"] { background: #e4eedf; font-weight: 650; }
+.kitchen-region-options svg { flex: none; }
+.kitchen-region-options small { display: block; font-size: .75rem; color: #53675a; }
+.kitchen-region-options p { grid-column: 1 / -1; }
+.kitchen-price-launch {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  min-height: max(44px, 2.65rem);
+  margin-block: .15rem .55rem;
+  padding: .45rem .68rem;
+  border: 1px solid #bfcfb9;
+  border-radius: .5rem;
+  background: #eef4e7;
+  color: #31573c;
+  text-align: start;
+  font-size: .96rem;
+  font-weight: 650;
+}
+.kitchen-price-launch svg:last-child { margin-inline-start: auto; }
+.kitchen-price-launch:hover { background: #e3eddc; border-color: #9db59e; }
+.kitchen-settings-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .68rem var(--settings-pad);
+  border-top: 1px solid var(--settings-rule);
+  background: #f5f6ee;
+}
+.kitchen-settings-footer p { display: flex; gap: .45rem; align-items: center; margin: 0; color: var(--settings-muted); font-size: .77rem; }
+.kitchen-settings-footer svg { flex: none; }
+.kitchen-settings-footer form { margin-inline-start: auto; }
+.kitchen-settings-footer button {
+  display: inline-flex;
+  gap: .35rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: .35rem .9rem;
+  border: 1px solid #284b36;
+  border-radius: .5rem;
+  background: #315740;
+  color: #fffef5;
+  font-size: .85rem;
+  font-weight: 700;
+}
+.kitchen-settings-footer button:hover { background: #244932; }
+.kitchen-settings-dialog :is(button, select, textarea, input, summary):focus-visible,
+.kitchen-portions input:focus-visible + span { outline: 2px solid #436b4b; outline-offset: 2px; }
+.kitchen-setting-row:focus-visible { outline-offset: -2px; }
+
+@media (max-width: 30rem) {
+  .kitchen-settings-dialog { border-radius: .85rem; }
+  .kitchen-settings-welcome { padding-right: 3.15rem; }
+  .kitchen-settings-art { display: none; }
+  .kitchen-portions span { min-height: 44px; }
+  .kitchen-settings-footer button { min-height: 44px; }
+  .kitchen-setting-row { min-height: 44px; }
+  .kitchen-region-options button { min-height: 44px; }
+  .kitchen-settings-dialog .kitchen-region-search input { font-size: 16px; }
+}
+@media (max-width: 23rem) {
+  .kitchen-setting-row { gap: .38rem; }
+}
+@media (min-width: 22.5rem) and (max-width: 30rem) and (min-height: 32.01rem) {
+  .kitchen-settings-art { display: block; width: 3.05rem; right: .85rem; bottom: .8rem; }
+  .kitchen-settings-welcome p { padding-right: 1.2rem; }
+}
+@media (max-height: 32rem) {
+  .kitchen-settings-welcome { padding-block: .65rem; }
+  .kitchen-settings-welcome h2 { font-size: 1.85rem; }
+  .kitchen-settings-welcome h2 > span { margin-bottom: .1rem; }
+  .kitchen-settings-welcome p { margin-top: .35rem; }
+  .kitchen-settings-art { width: 3.1rem; bottom: .3rem; }
+  .kitchen-settings-footer { padding-block: .4rem; }
+}

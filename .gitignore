@@ -142,6 +142,9 @@ dist
 
 # Playwright MCP scratch output (screenshots, page snapshots)
 .playwright-mcp/
+.playwright-cli/
+# Image-generation notes stay in the working copy. Only the artwork ships.
+public/**/*.webp.json
 
 # Output of npm run check:ingredients (a report, regenerate it any time)
 ingredient-coverage.json

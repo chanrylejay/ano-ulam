@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
         c.specification
       FROM prices p
       JOIN commodities c ON p.commodity_id = c.id
-      WHERE p.price_date = ${today}
+      WHERE p.price_date = (SELECT MAX(price_date) FROM prices WHERE price_date <= ${today})
         AND p.price_prevailing IS NOT NULL
     `;
 
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
       JOIN commodities c ON p.commodity_id = c.id
       WHERE p.price_date = (
         SELECT DISTINCT price_date FROM prices
-        WHERE price_date < ${today}
+        WHERE price_date < (SELECT MAX(price_date) FROM prices WHERE price_date <= ${today})
         ORDER BY price_date DESC
         LIMIT 1
       )

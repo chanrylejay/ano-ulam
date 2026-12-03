@@ -1,0 +1,499 @@
+.home-mast {
+  --mast-paper: #fff5df;
+  --mast-ink: #2c1004;
+  --mast-gutter: clamp(.875rem, 3.125%, 1.25rem);
+  color: var(--mast-paper);
+  font-family: "Ulam Montserrat", "Segoe UI", sans-serif;
+  padding-inline: max(1rem, calc(24% - 7.5rem));
+  padding-block: clamp(1rem, 2.8%, 4rem);
+  background-color: #f59e0b;
+  background-image: var(--ulam-orange-background);
+}
+.mast-band {
+  max-inline-size: 84rem;
+  margin-inline: auto;
+  container: masthead / inline-size;
+}
+.mast-story {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  column-gap: clamp(.375rem, 1.8cqi, .875rem);
+  grid-template-areas:
+    "brand serving"
+    "market market";
+}
+.mast-brand {
+  grid-area: brand;
+  align-self: center;
+  min-width: 0;
+  padding-block: 1.65rem .4rem;
+}
+.mast-title {
+  margin: 0;
+}
+.mast-lettering {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.25;
+  filter: brightness(.916) sepia(.28)
+    drop-shadow(0 .55cqi .8cqi rgb(148 54 0 / 32%));
+}
+.mast-pantry-link {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: .18em;
+  max-width: 100%;
+  min-height: 44px;
+  margin-block-start: .45rem;
+  color: var(--mast-ink);
+  line-height: 1.16;
+  text-decoration: none;
+}
+.mast-pantry-link strong {
+  font-size: clamp(1.0625rem, 3.75cqi, 1.45rem);
+  font-weight: 750;
+  letter-spacing: -.022em;
+}
+.mast-pantry-link svg {
+  display: inline-block;
+  width: 1.08em;
+  height: 1.08em;
+  vertical-align: -.16em;
+  stroke-width: 2.35;
+}
+.mast-pantry-link > span {
+  font-size: clamp(.8125rem, 2.8cqi, 1rem);
+  font-weight: 500;
+}
+.mast-day {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto auto;
+  color: var(--mast-ink);
+  font-size: clamp(.75rem, 2.1cqi, .9375rem);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.mast-serving {
+  --napkin-reveal: 12%;
+  grid-area: serving;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding-block: 1.65rem .4rem;
+}
+.mast-dish-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(.3rem, .7cqi, .65rem);
+  inline-size: 100%;
+  color: var(--mast-ink);
+  text-align: center;
+  text-decoration: none;
+}
+.mast-art {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  padding-inline-start: var(--napkin-reveal);
+  aspect-ratio: 1.1;
+}
+.mast-art:not(:empty)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  background: url("/folded-gingham.webp") center 72% / contain no-repeat;
+  filter: drop-shadow(0 .16cqi .18cqi rgb(103 46 7 / 24%));
+}
+.mast-photo {
+  position: relative;
+  inline-size: 87%;
+  aspect-ratio: 1;
+  margin: 0;
+}
+.mast-photo-img {
+  object-fit: contain;
+  filter: drop-shadow(0 .55cqi .55cqi rgb(82 34 2 / 27%));
+}
+.mast-photo figcaption {
+  position: absolute;
+  inset: auto 0 0 auto;
+  padding: .15em .4em;
+  background: var(--mast-paper);
+  color: var(--mast-ink);
+  font-size: .75rem;
+}
+.mast-caption {
+  display: block;
+  inline-size: 100%;
+  padding-inline-start: var(--napkin-reveal);
+  color: var(--mast-ink);
+  font-size: clamp(.8125rem, 2.7cqi, 1rem);
+  line-height: 1.35;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
+.mast-cost {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mast-cost strong {
+  font-weight: 750;
+}
+.mast-market {
+  grid-area: market;
+  margin-block-start: .55rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid rgb(125 48 0 / 15%);
+  color: var(--mast-ink);
+}
+.mast-quotes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem .6rem;
+  font-size: clamp(.8125rem, 2.1cqi, 1rem);
+  line-height: 1.25;
+}
+.mast-quotes dt {
+  font-weight: 730;
+}
+.mast-quotes dd {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 530;
+}
+.mast-quotes dd small {
+  white-space: normal;
+}
+.mast-unit {
+  font-size: .92em;
+}
+.mast-trend {
+  display: inline-flex;
+  margin-inline-start: .12em;
+  color: #ffc4c5;
+  --trend-edge: #9c3c35;
+}
+.mast-trend[data-trend="down"] {
+  color: #a7f6aa;
+  --trend-edge: #496331;
+}
+.mast-trend[data-trend="steady"] {
+  color: #e9edf0;
+  --trend-edge: #66635d;
+}
+.mast-trend svg {
+  width: 1.05em;
+  height: 1.05em;
+  stroke-width: 3.1;
+  filter: drop-shadow(0 .5px .65px var(--trend-edge));
+}
+.mast-story[data-no-photo] .mast-serving {
+  --napkin-reveal: 0%;
+  align-self: center;
+}
+@media (hover: hover) {
+  .mast-pantry-link:hover strong,
+  .mast-dish-link:hover .mast-dish {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+    text-decoration-thickness: .07em;
+  }
+}
+.k-app .home-mast a:focus-visible {
+  border-radius: .25rem;
+  outline: 3px solid var(--mast-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--mast-paper);
+}
+#sangkap-at-gastos {
+  scroll-margin-block-start: .5rem;
+}
+
+@container masthead (max-width: 20rem) {
+  .mast-quotes {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+  }
+}
+@container masthead (max-width: 16rem) {
+  .mast-story {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "brand" "serving" "market";
+  }
+  .mast-brand { padding-block: 2.5rem .65rem; }
+  .mast-serving { --napkin-reveal: 0%; padding-block: .25rem .75rem; }
+  .mast-art { inline-size: 72%; }
+  .mast-cost { white-space: normal; }
+  .mast-cost strong { white-space: nowrap; }
+}
+@container masthead (min-width: 34rem) {
+  .mast-quotes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@container masthead (min-width: 48rem) {
+  .mast-story {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    column-gap: 2.6cqi;
+  }
+  .mast-brand {
+    padding-block: .75cqi;
+  }
+  .mast-pantry-link {
+    margin-block-start: .5cqi;
+    margin-inline-start: .26cqi;
+    gap: .18em;
+  }
+  .mast-pantry-link strong {
+    font-size: clamp(1.25rem, 2.19cqi, 3.3rem);
+  }
+  .mast-pantry-link > span {
+    font-size: clamp(.9375rem, 1.51cqi, 2.3rem);
+  }
+  .mast-day {
+    font-size: clamp(.875rem, 1.15cqi, 1.375rem);
+  }
+  .mast-serving {
+    --napkin-reveal: 25%;
+    padding-block: max(1.65rem, 2.35cqi) .5cqi;
+  }
+  .mast-art { aspect-ratio: 1.45; }
+  .mast-art:not(:empty)::before {
+    background-image: image-set(url("/folded-gingham.webp") 1x, url("/folded-gingham@2x.webp") 2x);
+  }
+  .mast-photo { inline-size: 82%; }
+  .mast-caption {
+    font-size: clamp(.9rem, 1.08cqi, 1.25rem);
+  }
+  .mast-market {
+    margin-block-start: 1.35cqi;
+    padding-block-start: max(.75rem, 1.1cqi);
+    border-block-start-color: rgb(94 40 7 / 29%);
+  }
+  .mast-quotes {
+    gap: .5rem;
+    font-size: clamp(.9rem, 1.12cqi, 1.3rem);
+  }
+  .mast-quotes > div {
+    padding-inline-start: 1.2cqi;
+    border-inline-start: 1px solid rgb(94 40 7 / 24%);
+  }
+  .mast-quotes > div:first-child {
+    border: 0;
+    padding: 0;
+  }
+}
+@container masthead (min-width: 65rem) {
+  .mast-quotes > div {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .12em .3em;
+  }
+}
+@media (prefers-contrast: more) {
+  .home-mast .mast-pantry-link, .home-mast .mast-pantry-link > span,
+  .home-mast .mast-day, .home-mast .mast-market, .home-mast .mast-trend {
+    color: var(--mast-ink);
+    text-shadow: none;
+  }
+  .mast-caption { text-decoration: underline; }
+}
+@media print, (forced-colors: active) {
+  .mast-lettering, .mast-art:not(:empty)::before {
+    display: none;
+  }
+  .mast-title .sr-only {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    clip: auto;
+    overflow: visible;
+    white-space: normal;
+    font-size: clamp(2rem, 8cqi, 6rem);
+    font-weight: 900;
+    line-height: .95;
+  }
+  .mast-trend svg, .mast-photo-img { filter: none; }
+  .mast-dish-link, .mast-pantry-link {
+    text-decoration: underline;
+  }
+}
+
+.mast-receipt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 0.38em;
+}
+.mast-receipt {
+  max-width: 100%;
+  border-radius: 0.65em;
+  padding: 0.4em 0.85em;
+  color: white;
+  font-size: 0.8125rem;
+  font-weight: 640;
+  line-height: 1.1;
+}
+.mast-receipt {
+  position: relative;
+  isolation: isolate;
+}
+.mast-receipt::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem 0;
+  z-index: -1;
+  border-radius: inherit;
+}
+.mast-receipt::before {
+  background: var(--mast-ink);
+}
+.mast-receipt:hover::before {
+  background: #612915;
+}
+.mast-receipt svg {
+  flex: none;
+  width: 1.08em;
+  height: 1.08em;
+}
+.mast-ingredient-detail {
+  padding: 0.4rem var(--mast-gutter) 0.65rem;
+  background: var(--mast-paper);
+  color: var(--mast-ink);
+  font-size: 0.875rem;
+}
+.mast-ingredient-detail li,
+.mast-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.mast-ingredient-detail li {
+  padding-block: 0.35rem;
+  border-block-end: 1px solid rgb(65 24 8 / 18%);
+}
+.mast-ingredient-detail small {
+  font-size: 0.8125rem;
+}
+.mast-ingredient-detail li strong,
+.mast-total strong {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.mast-total {
+  padding-block: 0.625rem;
+}
+.home-menu-tools {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  margin-block-start: -.35rem;
+  padding-block: .35rem;
+  background: #fff9ec;
+}
+.home-menu-tools .protein-filters {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  gap: .375rem;
+  scrollbar-width: none;
+}
+.home-menu-tools .protein-filters button { min-inline-size: 2.5rem; }
+.home-cart-trigger {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: max(44px, 3.2rem);
+  min-block-size: 2.6rem;
+  margin-inline-start: auto;
+  padding-inline: .35rem;
+  border: 0;
+  border-radius: .4rem;
+  background: transparent;
+  color: var(--cart-orange);
+  cursor: pointer;
+}
+.protein-filters + .home-cart-trigger::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -.25rem;
+  inset-block-start: 50%;
+  block-size: 1.4rem;
+  border-inline-start: 1px solid var(--menu-edge);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.home-cart-trigger [data-cart-slot] { display: inline-flex; }
+.home-cart-trigger [data-cart-glyph] { transform-origin: 50% 82%; }
+.home-cart-trigger [data-cart-count] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin-block-start: -1.35rem;
+  margin-inline-start: -.4rem;
+  padding-inline: .2rem;
+  border-radius: 1rem;
+  background: var(--cart-orange);
+  color: #fff;
+  outline: 2px solid #fff9ec;
+  font: 700 .72rem/1 "Ulam Montserrat", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.home-cart-trigger [data-cart-count]:not([data-filled]) { visibility: hidden; }
+.home-cart-trigger:focus-visible { outline: 2px solid var(--cart-orange-dark); outline-offset: 2px; }
+.recipe-tabs .card-actions .primary.recipe-cart-add {
+  min-inline-size: 8.75rem;
+  background: var(--cart-orange);
+  color: #fff9ed;
+}
+@media (hover: hover) {
+  .home-cart-trigger:hover { color: var(--cart-orange-dark); }
+  .recipe-tabs .card-actions .primary.recipe-cart-add:enabled:hover { background: var(--cart-orange-dark); }
+}
+.recipe-tabs .card-actions .primary.recipe-cart-add[data-added] {
+  background: #fff0dc;
+  color: var(--cart-orange-dark);
+}
+@media (hover: hover) {
+  .recipe-tabs .card-actions .primary.recipe-cart-add[data-added]:enabled:hover {
+    background: var(--cart-apricot);
+    color: var(--cart-orange-dark);
+  }
+}
+.k-app:has(.home-menu-tools) :is(.meal-card, .recipe-tabs, .notebook-check, .ingredient-detail, #sangkap-at-gastos) {
+  scroll-margin-block-start: 3.8rem;
+}
+@media (pointer: coarse) {
+  .home-menu-tools .protein-filters button, .home-cart-trigger { min-height: 44px; }
+}
+@media (max-width: 40rem) {
+  .home-menu-tools { gap: .4rem; }
+  .home-menu-tools .protein-filters { mask-image: linear-gradient(to right, #000 95%, transparent); padding-inline-end: .4rem; }
+}
+@media print { .home-menu-tools { display: none; } }

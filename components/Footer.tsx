@@ -1,62 +1,58 @@
-export function Footer() {
+import Link from "next/link";
+import { ArrowUpRight, Mail } from "lucide-react";
+import "./site-footer.css";
+
+export function Footer({ english = false, recipeCount, catalog = false, section }: {
+  english?: boolean; recipeCount?: number; catalog?: boolean; section?: "prices" | "linggo" | "about";
+}) {
+  const linkHome = catalog || !!section;
   return (
-    <footer className="border-t border-amber-200 bg-white/80 py-6">
-      <div className="max-w-2xl mx-auto px-4 space-y-4">
-        {/* Contact */}
-        <div className="text-center">
-          <p className="text-sm font-semibold text-amber-800 mb-1">
-            Do you have some ulam suggestions?
-          </p>
-          <div className="flex items-center justify-center gap-4 text-xs text-amber-600">
-            <a
-              href="mailto:chanrylecagara@gmail.com"
-              className="inline-flex items-center gap-1 hover:underline hover:text-amber-800 transition-colors"
-              aria-label="Send email"
-            >
-              ✉️ chanrylecagara@gmail.com
-            </a>
-            <span className="text-amber-300">|</span>
-            <a
-              href="https://linkedin.com/in/chanrylejay"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:underline hover:text-amber-800 transition-colors"
-              aria-label="LinkedIn profile (opens in new tab)"
-            >
-              💼 LinkedIn
-            </a>
+    <footer className="site-footer">
+      {(linkHome || recipeCount !== undefined) && (
+        <div className="k-wrap">
+          <nav id="kitchen-links" className="footer-kitchen" aria-label="Mga pahina ng kusina">
+            <Link href={linkHome ? "/" : "/ulam"} className="footer-recipes">
+              <span aria-hidden="true" className="footer-emoji">{linkHome ? "🍚" : "🍲"}</span>
+              {linkHome ? (english ? "Today’s menu" : "Murang ulam ngayon") : <span>Lahat ng Ulam <span className="footer-count">({recipeCount})</span></span>}
+            </Link>
+            <Link href={section ? "/ulam" : "/prices"} className="footer-prices" lang="en">
+              <span aria-hidden="true" className="footer-emoji">{section ? "🍲" : "🛒"}</span> {section ? "Browse all recipes" : "See all prices"}
+            </Link>
+            <Link href="/pantry" lang="en"><span aria-hidden="true" className="footer-emoji">🧺</span> Pantry</Link>
+            <Link href="/listahan"><span aria-hidden="true" className="footer-emoji">📝</span> Listahan</Link>
+            {section === "linggo" ? <Link href="/prices"><span aria-hidden="true" className="footer-emoji">🛒</span> Presyo ngayon</Link>
+              : <Link href="/linggo"><span aria-hidden="true" className="footer-emoji">🗓️</span> Plano sa linggo</Link>}
+          </nav>
+        </div>
+      )}
+      <div className="footer-note">
+        <div className="k-wrap">
+          <div className="footer-community">
+            <p className="footer-signature" lang="en">
+              <span>Built for the community,</span>{" "}
+              <span>Built for people,</span>{" "}
+              <em>Built for Filipinos <span className="footer-flag" role="img" aria-label="Philippine flag">🇵🇭</span></em>
+            </p>
+            <div className="footer-contact">
+              <p>{english ? "Have a dish to suggest?" : "May ulam kang gustong ibahagi?"}</p>
+              <a href="mailto:chanrylecagara@gmail.com">
+                <Mail size={14} aria-hidden="true" /> chanrylecagara@gmail.com
+              </a>
+              <a href="https://linkedin.com/in/chanrylejay" target="_blank" rel="noopener noreferrer">
+                LinkedIn <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <div className="footer-meta">
+            <Link href="/about">{english ? "About Ano Ulam?" : "Tungkol sa Ano Ulam?"}</Link>
+            <span>{english ? "Prices from" : "Presyo mula sa"}{" "}
+              <a href="https://www.da.gov.ph/price-monitoring/" target="_blank" rel="noopener noreferrer">DA Bantay Presyo</a>
+            </span>
+            <span lang="en">Built by{" "}
+              <a href="https://chanryle-cagara.vercel.app" target="_blank" rel="noopener noreferrer">Chanryle Jay Cagara</a>
+            </span>
           </div>
         </div>
-
-        {/* Divider */}
-        <div className="border-t border-amber-100" />
-
-        {/* DA Attribution */}
-        <p className="text-center text-xs text-amber-600">
-          Data mula sa{" "}
-          <a
-            href="https://www.da.gov.ph/price-monitoring/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline"
-            aria-label="Department of Agriculture Bantay Presyo price monitoring website (opens in new tab)"
-          >
-            DA Bantay Presyo
-          </a>
-        </p>
-
-        {/* Built by */}
-        <p className="text-center text-[11px] text-amber-400">
-          Built by{" "}
-          <a
-            href="https://chanryle-cagara.vercel.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline hover:text-amber-600 transition-colors"
-          >
-            Chanryle Jay Cagara
-          </a>
-        </p>
       </div>
     </footer>
   );

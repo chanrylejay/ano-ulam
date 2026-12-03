@@ -5,9 +5,7 @@
 // the moment a category is added, and the two pages then disagree about what
 // "Gulay" means. Everything category-shaped goes through here.
 //
-// The categories themselves come from getProteinType(), which reads the recipe
-// id. Verified 28 Jul 2026: all 47 recipes land in one of these six, so nothing
-// is reachable only through "Lahat".
+// Egg dishes keep their category for recipe illustrations and appear under All.
 
 import { getProteinType, type Recipe } from "@/lib/recipes";
 
@@ -15,21 +13,24 @@ export type ProteinFilter = "lahat" | "fish" | "chicken" | "pork" | "beef" | "eg
 
 export interface ProteinTab {
   key: ProteinFilter;
-  /** Full label as shown on the tab row, emoji included. */
   label: string;
   /** Emoji alone, for compact list rows where a tab does not fit. */
   emoji: string;
+  /** Local ingredient name for the pantry illustration. */
+  ingredient?: string;
 }
 
-export const PROTEIN_TABS: ProteinTab[] = [
-  { key: "lahat", label: "Lahat", emoji: "🍽️" },
-  { key: "fish", label: "🐟 Isda", emoji: "🐟" },
-  { key: "chicken", label: "🍗 Manok", emoji: "🍗" },
-  { key: "pork", label: "🥩 Baboy", emoji: "🥩" },
-  { key: "beef", label: "🐄 Beef", emoji: "🐄" },
-  { key: "egg", label: "🥚 Itlog", emoji: "🥚" },
-  { key: "veggie", label: "🥬 Gulay", emoji: "🥬" },
+const proteinCategories: ProteinTab[] = [
+  { key: "lahat", label: "All", emoji: "🍽️" },
+  { key: "fish", label: "Isda", emoji: "🐟", ingredient: "Bangus" },
+  { key: "chicken", label: "Manok", emoji: "🍗", ingredient: "Chicken" },
+  { key: "pork", label: "Baboy", emoji: "🥩", ingredient: "Pork" },
+  { key: "beef", label: "Beef", emoji: "🐄", ingredient: "Beef" },
+  { key: "egg", label: "Itlog", emoji: "🥚", ingredient: "Itlog" },
+  { key: "veggie", label: "Gulay", emoji: "🥬", ingredient: "Pechay" },
 ];
+
+export const PROTEIN_TABS = proteinCategories.filter(category => category.key !== "egg");
 
 export function matchesProteinFilter(recipe: Recipe, filter: ProteinFilter): boolean {
   return filter === "lahat" || getProteinType(recipe) === filter;
@@ -38,5 +39,5 @@ export function matchesProteinFilter(recipe: Recipe, filter: ProteinFilter): boo
 /** The emoji for a recipe's own category. Falls back to a plate, never blank. */
 export function proteinEmoji(recipe: Recipe): string {
   const type = getProteinType(recipe);
-  return PROTEIN_TABS.find((t) => t.key === type)?.emoji ?? "🍽️";
+  return proteinCategories.find((t) => t.key === type)?.emoji ?? "🍽️";
 }

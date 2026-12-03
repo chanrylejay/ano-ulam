@@ -1,514 +1,391 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { format } from "date-fns";
-import { usePathname } from "next/navigation";
-import { Calendar } from "lucide-react";
+import "./home-mast.css";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { ArrowRight, ChevronDown, Soup, Users, Wallet } from "lucide-react";
+import { HomeHeader } from "@/components/HomeHeader";
+import { AddRecipeToCart, RecipeCart } from "@/components/HomeCart";
+import { TodaySavings } from "@/components/MealChoices";
 import { MealCard } from "@/components/MealCard";
-import { HeroDishPhoto, hasDishPhoto } from "@/components/HeroDishPhoto";
-import { Footer } from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
+import type { CheckIngredient } from "@/components/RecipeIngredientRow";
+import { useKitchen } from "@/components/Kitchen";
+import { Frame, DateLabel, MarketStatus, ProteinTabs, ServingSelect } from "@/components/KitchenShell";
+import { pricedStaples } from "@/lib/market-summary";
+import { pesos, type Basket } from "@/lib/basket";
+import { cheapestOnMenu, dishReason } from "@/lib/dish-reason";
+import { previousDates, recordPick, rotationReturns, setChecklistStock, tripKey } from "@/lib/household";
+import { matchesProteinFilter, PROTEIN_TABS, type ProteinFilter } from "@/lib/protein-tabs";
+import { stickerPath } from "@/lib/pantry-stickers";
 import { RECIPES } from "@/lib/recipes";
-import { PROTEIN_TABS, matchesProteinFilter, type ProteinFilter } from "@/lib/protein-tabs";
-import { ServingsPicker, useServingBand } from "@/components/ServingsPicker";
-import { PantryBanner, useOwnedIngredients } from "@/components/Pantry";
+import { jsonLd, siteName, siteUrl } from "@/lib/site-metadata";
 
-interface Ingredient {
-  name: string;
-  trend: "down" | "up" | "stable";
-  optional?: boolean;
-  amount?: string;
-}
+const recipes = new Map(RECIPES.map((r) => [r.id, r]));
 
-interface Meal {
-  name: string;
-  estimated_cost: number;
-  servings: string;
-  ingredients: Ingredient[];
-  reason: string;
-  /** "mura" = picked on price, "iba" = variety pick. Optional for pre-V2.4 rows. */
-  slot?: "mura" | "iba";
-}
-
-interface PriceTag {
-  name: string;
-  label: string;
-  price: number;
-}
-
-interface PriceItem {
-  commodities: { name: string };
-  price_prevailing: number;
-}
-
-// The tab row and the category rules live in lib/protein-tabs.ts. /ulam renders
-// the same row, and a second copy here would let the two pages disagree about
-// what "Gulay" means the first time a category changes.
-
-/**
- * The six headline prices in the header ticker.
- *
- * `key` must match a product name that /api/prices ACTUALLY returns, because
- * the lookup is a plain substring match and a miss shows nothing at all — no
- * error, no gap, the item just silently disappears from the row.
- *
- * Three of the six were doing exactly that (checked 29 Jul 2026). "Paa ng
- * manok" and "Beef litid" match no product on the sheet, and "Itlog" stopped
- * matching once the egg row took Chan's name "Egg Medium". Nobody noticed
- * because a missing ticker item looks identical to a short ticker.
- *
- * scripts/selection-regression.mjs now fails if any key stops resolving, so a
- * future rename cannot quietly empty this row again.
- */
-const defaultItemKeys = [
-  { key: "Liempo", label: "Baboy" },
-  { key: "Chicken Legs", label: "Manok" },
-  { key: "Beef pitso", label: "Beef" },
-  { key: "Egg Medium", label: "Itlog" },
-  { key: "Bangus", label: "Bangus" },
-  { key: "Bigas pinakamura", label: "Bigas" },
-];
-
-function formatPeso(amount: number): string {
-  return new Intl.NumberFormat("fil-PH", {
-    style: "currency",
-    currency: "PHP",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-function getDotEmoji(price: number): string {
-  return price <= 100 ? "🟢" : "🔴";
-}
-
-export default function HomePage() {
-  const [meals, setMeals] = useState<Meal[]>([]);
-  const [priceTags, setPriceTags] = useState<PriceTag[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [dataDate, setDataDate] = useState<string>("");
-  const [activeFilter, setActiveFilter] = useState<ProteinFilter>("lahat");
-  // Shared with /ulam through localStorage, so the two pages always agree about
-  // how many people are eating.
-  const [band, setBand] = useServingBand();
-  const { owned } = useOwnedIngredients();
-
-  const pathname = usePathname();
-
-  const fetchData = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [suggestionsRes, pricesRes] = await Promise.all([
-        fetch("/api/suggestions"),
-        fetch("/api/prices"),
-      ]);
-
-      if (suggestionsRes.ok) {
-        const sugData = await suggestionsRes.json();
-        if (sugData.suggestion?.meals) {
-          setMeals(sugData.suggestion.meals);
-          setDataDate(sugData.suggestion.suggestion_date || "");
-        }
-      }
-
-      if (pricesRes.ok) {
-        const priceData = await pricesRes.json();
-        if (priceData.prices) {
-          const tags: PriceTag[] = [];
-          for (const item of defaultItemKeys) {
-            const found = (priceData.prices as PriceItem[]).find((p) => {
-              const apiName = p.commodities.name.toLowerCase().trim();
-              const targetName = item.key.toLowerCase().trim();
-              return (
-                apiName === targetName ||
-                apiName.includes(targetName) ||
-                targetName.includes(apiName)
-              );
-            });
-            if (found) {
-              tags.push({ name: item.key, label: item.label, price: found.price_prevailing });
-            }
-          }
-          setPriceTags(tags);
-        }
-      }
-    } catch {
-      setError("Hindi maka-connect sa server. Subukan muli.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  // ── Filter meals by protein type ──────────────────────────
-  // The cached row carries only a name, so the category comes from looking the
-  // dish back up in RECIPES.
-  const filteredMeals =
-    activeFilter === "lahat"
-      ? meals
-      : meals.filter((meal) => {
-          const recipe = RECIPES.find((r) => r.name === meal.name);
-          if (!recipe) return false;
-          return matchesProteinFilter(recipe, activeFilter);
-        });
-
-  const today = new Date();
-  const formattedDate = format(today, "EEEE, MMMM d, yyyy");
-
-  // ── The headline pick ───────────────────────────────────
-  // Always from the FULL list, never the filtered one. "Rekomendasyon ngayon"
-  // is the day's answer; it must not change because someone tapped Isda.
-  // The cron already shuffles display order by date, so this is not
-  // permanently the cheapest dish — that was the exact thing Chan was tired
-  // of seeing (Ginataang Kalabasa, every single day).
-  const featuredMeal = meals.length > 0 ? meals[0] : null;
-  const featuredRecipe = featuredMeal
-    ? RECIPES.find((r) => r.name === featuredMeal.name)
-    : undefined;
-  const showHeroPhoto = hasDishPhoto(featuredRecipe?.id);
-
-  if (error && meals.length === 0) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-amber-50 to-orange-50 px-4">
-        <div className="max-w-sm space-y-4 text-center">
-          <div className="text-5xl">😕</div>
-          <p className="text-xl font-bold text-amber-900">{error}</p>
-          <button
-            onClick={() => {
-              setError(null);
-              fetchData();
-            }}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-amber-700"
-          >
-            Subukan Muli
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50">
-        {/* Mirrors the real header's shape, so nothing jumps when data lands. */}
-        <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 shadow-lg">
-          <div className="relative mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 pb-6 pt-16 text-center">
-            <div className="absolute left-4 top-4 h-8 w-56 max-w-[70%] animate-pulse rounded-xl bg-white/20" />
-            <div className="flex flex-col items-center space-y-3">
-              <div className="h-16 w-[440px] max-w-full animate-pulse rounded-lg bg-white/20" />
-              <div className="h-5 w-56 max-w-full animate-pulse rounded bg-white/15" />
-            </div>
-            <div className="flex w-full flex-col items-center space-y-2">
-              <div className="h-3 w-40 animate-pulse rounded bg-white/15" />
-              <div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/25" />
-              <div className="h-4 w-32 animate-pulse rounded bg-white/15" />
-            </div>
-            <div className="flex w-full items-center justify-center gap-5">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="flex items-center gap-1.5">
-                  <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-white/30" />
-                  <div className="h-4 w-20 animate-pulse rounded bg-white/15" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <main className="mx-auto max-w-2xl space-y-3 px-4 py-5">
-          {[...Array(3)].map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+function HouseholdTools() {
+  const { home, band, update } = useKitchen();
+  const [budget, setBudget] = useState(""),
+    [rice, setRice] = useState("");
+  return (
+    <div className="household-tools">
+      <details className="portion">
+        <summary>
+          <Users size={15} aria-hidden="true" /> {band.people} people
+          <ChevronDown size={13} aria-hidden="true" />
+        </summary>
+        <ServingSelect />
+      </details>
+      <details className="budget" id="badyet-ngayon">
+        <summary>
+          <Wallet size={16} />
+          {home.cap === null ? "Budget" : pesos(home.cap) + " budget"}
+          <ChevronDown size={13} />
+        </summary>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const cap = budget === "" ? null : Math.round(Number(budget) * 100);
+            update((h) => ({ ...h, cap }));
+            e.currentTarget.closest("details")?.removeAttribute("open");
+          }}
+        >
+          <label htmlFor="cap">Spending limit (₱)</label>
+          <input
+            id="cap"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder={home.cap === null ? "No limit" : String(home.cap / 100)}
+            value={budget}
+            onChange={(e) => setBudget(e.target.value)}
+          />
+          <button className="secondary">Save</button>
+          {home.cap !== null && (
+            <button
+              type="button"
+              className="inline-link"
+              onClick={() => {
+                setBudget("");
+                update((h) => ({ ...h, cap: null }));
+              }}
             >
-              <div className="flex justify-between">
-                <div className="h-6 w-40 rounded bg-gray-100" />
-                <div className="h-7 w-16 rounded-full bg-gray-100" />
-              </div>
-              <div className="space-y-2">
-                {[...Array(3)].map((_, j) => (
-                  <div key={j} className="flex justify-between gap-3">
-                    <div className="h-4 w-24 rounded bg-gray-50" />
-                    <div className="h-4 w-12 rounded bg-gray-50" />
-                  </div>
-                ))}
-              </div>
-              <div className="h-4 w-32 rounded bg-gray-50" />
-              <div className="h-14 rounded-lg bg-gray-50" />
-            </div>
-          ))}
-        </main>
-      </div>
-    );
+              Remove limit
+            </button>
+          )}
+        </form>
+      </details>
+      <details className="budget rice">
+        <summary>
+          <Soup size={15} />
+          {home.riceGrams ? "With rice" : "Dish only"}
+          <ChevronDown size={13} />
+        </summary>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            update((h) => ({ ...h, riceGrams: Number(rice) || 0 }));
+            e.currentTarget.closest("details")?.removeAttribute("open");
+          }}
+        >
+          <label htmlFor="rice-g">Rice (g) for 1–3 people</label>
+          <input
+            id="rice-g"
+            type="number"
+            min="0"
+            max="10000"
+            step="1"
+            placeholder={String(home.riceGrams)}
+            value={rice}
+            onChange={(e) => setRice(e.target.value)}
+          />
+          <button className="secondary">Save</button>
+          {home.riceGrams > 0 && (
+            <button
+              type="button"
+              className="inline-link"
+              onClick={() => {
+                setRice("");
+                update((h) => ({ ...h, riceGrams: 0 }));
+              }}
+            >
+              Remove rice
+            </button>
+          )}
+        </form>
+      </details>
+    </div>
+  );
+}
+
+function WeekHistory({ priced }: { priced: number }) {
+  const { today, home } = useKitchen();
+  const recent = today ? [today, ...previousDates(today, 6)].filter((d) => home.days[d]) : [];
+  const returns = today ? rotationReturns(home, today) : new Map<string, string>();
+  return (
+    <details className="daily-context" id="kasaysayan-ng-ulam">
+      <summary>This week’s meals</summary>
+      <p>
+        Dishes featured or cooked in the last six days are skipped today. {priced} of {RECIPES.length} dishes have complete prices.
+      </p>
+      {recent.map((day) => (
+        <div key={day} className="history-day">
+          <DateLabel day={day} />
+          <span>
+            {Array.from(new Set([...home.days[day].featured, ...home.days[day].cooked])).map((id) => (
+              <span key={id} className="history-entry">
+                {home.days[day].cooked.includes(id) ? "Cooked" : "Suggested"} · {recipes.get(id)?.name}
+                {returns.has(id) && (
+                  <small>
+                    {" "}
+                    · Available again <DateLabel day={returns.get(id)!} short />
+                  </small>
+                )}
+              </span>
+            ))}
+          </span>
+        </div>
+      ))}
+      <Link className="inline-link" href="/linggo">
+        Plan the week →
+      </Link>
+    </details>
+  );
+}
+
+function MenuSuggestion({ basket, pick, first, cheapest, label, onCheck, cartRef }: {
+  basket: Basket;
+  pick: Basket;
+  first: boolean;
+  cheapest: boolean;
+  label?: string;
+  onCheck: CheckIngredient;
+  cartRef: RefObject<HTMLButtonElement>;
+}) {
+  const { home, market, comparison: previous, today } = useKitchen();
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  const card = (first || expanded) && (
+    <MealCard
+      basket={basket}
+      featured
+      anchorId={first ? "sangkap-at-gastos" : undefined}
+      label={label}
+      onCheck={onCheck}
+      shoppingAction={<AddRecipeToCart basket={basket} cartRef={cartRef} />}
+      reason={dishReason(basket, home, today, market, previous, cheapest)}
+    />
+  );
+  if (first) return card;
+  const ingredients = basket.personal || basket.swapId ? basket.rows :
+    recipes.get(basket.recipeId)?.ingredients.filter(item => !item.optional && !item.isPantry) ?? basket.rows;
+  const stickers = Array.from(new Set(ingredients.slice(0, 2).map(item => stickerPath(item.name))));
+  const difference = basket.cents !== null && pick.cents !== null ? basket.cents - pick.cents : null;
+  const comparison =
+    home.cap !== null && basket.cents !== null && basket.cents > home.cap ? "Lampas sa badyet" :
+    difference === null ? undefined : difference === 0 ? "Kapresyo" :
+    pesos(Math.abs(difference)) + (difference > 0 ? " dagdag" : " mas mura");
+  return (
+    <div className="alternative" data-open={expanded || undefined}>
+      <button
+        type="button"
+        className="alternative-trigger"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        aria-label={expanded ? `Isara ang recipe ng ${basket.name}` : undefined}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {!expanded && <>
+          {stickers.length > 0 && <span className="dish-menu-stickers" aria-hidden="true">
+            {stickers.map(src => <Image key={src} src={src} width={52} height={52} alt="" loading="lazy" unoptimized />)}
+          </span>}
+          <span className="alt-name">{basket.name}</span>
+          <span className="alt-price">
+            {basket.cents === null ? "Price unavailable" : pesos(basket.cents)}
+            {comparison && <small>{comparison}</small>}
+          </span>
+        </>}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      <div id={panelId} hidden={!expanded}>{card}</div>
+    </div>
+  );
+}
+
+export default function Home() {
+  const { home, update, today, ready, market, priceChecked, daily, baskets } = useKitchen();
+  const [filter, setFilter] = useState<ProteinFilter>("lahat");
+  const allTab = useRef<HTMLButtonElement>(null);
+  const cartButton = useRef<HTMLButtonElement>(null);
+  const budgetRequested = ready && new URLSearchParams(window.location.search).get("badyet") === "1";
+  useEffect(() => {
+    if (budgetRequested) reveal("badyet-ngayon");
+  }, [budgetRequested]);
+  const pick = ready ? daily?.pick : undefined;
+  const id = pick?.recipeId;
+  const cooked = home.days[today]?.cooked || [];
+  const finished = cooked.length > 0;
+  const already = !!id && !!home.days[today]?.featured.includes(id);
+  useEffect(() => {
+    if (priceChecked && id && !already && !finished) update((h) => recordPick(h, today, id));
+  }, [priceChecked, id, already, today, finished, update]);
+  const featuredId = finished ? cooked[cooked.length - 1] : id;
+  const pickedRecipe = featuredId ? recipes.get(featuredId) : undefined;
+  const featuredBasket = finished && featuredId
+    ? home.trips[tripKey(today, featuredId)]?.basket ?? baskets.find((basket) => basket.recipeId === featuredId)
+    : pick;
+  const menu = daily?.menu ?? [];
+  const cheapestId = cheapestOnMenu(menu);
+  const visible =
+    ready && pick && !finished
+      ? menu.filter((b) => matchesProteinFilter(recipes.get(b.recipeId)!, filter))
+      : [];
+  const priced = baskets.filter((b) => b.cents !== null).length;
+  const showsPick = visible.some((b) => b.recipeId === id);
+  const cheapest = daily?.ranked[0];
+  const stop = daily?.stop;
+  function reveal(id: string) {
+    const details = document.getElementById(id) as HTMLDetailsElement | null;
+    if (!details) return;
+    details.open = true;
+    (details.querySelector<HTMLElement>("input") || details.querySelector("summary"))?.focus();
   }
+  const chosen = !!id && home.days[today]?.selection?.id === id;
+  const cheapestToday = pick?.cents != null && pick.cents === daily?.eligible[0]?.cents;
+  const selectedTab = PROTEIN_TABS.find((t) => t.key === filter)!;
+  const checkIngredient: CheckIngredient = (row, checked) => {
+    void update((household) => setChecklistStock(household, row, today, checked));
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50">
-      <header className="overflow-hidden bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white shadow-lg">
-        {/* max-w-2xl, the SAME width as the meal cards below. It used to be
-            max-w-3xl, so the header ran wider than the content and nothing
-            lined up down the left edge. One margin for the whole page. */}
-        <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center gap-4 px-4 pb-5 pt-12">
-          {/*
-            Small on purpose. Chan: "the date is too big i think". It is
-            orientation, not a headline.
-          */}
-          <div className="absolute left-4 top-3.5 flex items-center gap-1.5 rounded-lg bg-white/20 px-2.5 py-1 text-xs">
-            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap font-medium">{formattedDate}</span>
-          </div>
-
-          {/*
-            Two layouts, picked by whether today's dish actually has a photo.
-
-            WITH a photo: title left, plate right, both as large as the width
-            allows. On a phone these two share 358px, so neither can be huge on
-            its own — the plate is drawn oversized and allowed to hang off the
-            right edge, which is how the mockup makes it read big while
-            spending less room.
-
-            WITHOUT a photo (46 of the 47 dishes today): a lone left-aligned
-            title with dead space beside it looks broken, so it centres full
-            width and gets to be properly big instead.
-          */}
-          {showHeroPhoto ? (
-            /*
-              Every number below is measured, not guessed. In this font at this
-              weight, the line "ma, Ano" renders at exactly fontSize x 4.3, so
-              the title's width is a known function of its size and the plate
-              gets whatever is left. Re-measure before changing any of it.
-
-              The row's HEIGHT is what the plate fills, because the plate is
-              absolutely positioned and contributes none of its own. Set it too
-              tall and a band of empty orange appears above and below the text
-              (208px row against a 116px text block was the gap Chan spotted on
-              mobile). Set it too short and the plate lands on the ticker.
-
-              items-CENTER, not items-end. Bottom-aligning the text against a
-              row this tall visibly dropped the wordmark down the page. The
-              title shares a centre line with the plate beside it instead.
-            */
-            <div className="relative flex min-h-[calc(0.66*min(100vw-2rem,40rem))] w-full items-center md:min-h-[20rem]">
-              {/*
-                pr reserves the plate's side so text can never flow under it.
-                Each value clears the plate's VISIBLE width (its size minus the
-                bleed) at that breakpoint, with a few px of slack.
-              */}
-              <section className="relative z-10 min-w-0 pr-[44%] text-left md:pr-[38%]">
-                {/*
-                  The break is FORCED, not left to wrapping, so the wordmark is
-                  two lines at every width rather than depending on the viewport.
-
-                  leading is 0.95, not the 0.88 it was: at 0.88 the two lines
-                  nearly touched and the whole thing read as compressed.
-                */}
-                <h1 className="mb-2.5 font-black leading-[0.95] tracking-tight">
-                  <span className="block text-[min(10.8vw,5rem)] md:text-[5.5rem]">ma, Ano</span>
-                  <span className="block text-[min(10.8vw,5rem)] md:text-[5.5rem]">ulam?</span>
-                </h1>
-                <p className="text-sm text-white/90 sm:text-lg">Anong murang ulam ngayon</p>
-              </section>
-              <HeroDishPhoto recipeId={featuredRecipe?.id} name={featuredMeal?.name ?? ""} />
-            </div>
-          ) : (
-            <section className="flex flex-col items-center text-center">
-              <h1 className="mb-2 text-[3.6rem] font-black leading-[0.85] tracking-tight sm:text-7xl md:text-[7rem] md:leading-none">
-                ma, Ano ulam?
-              </h1>
-              <p className="text-base text-white/90 sm:text-xl">Anong murang ulam ngayon</p>
-            </section>
-          )}
-
-          {/*
-            The ticker stays plain text on the gradient. Jam's mockup wraps it
-            in a translucent pill, which makes it a fourth panel in a header
-            that already had enough of them.
-          */}
-          <nav
-            className="relative -mx-4 w-[calc(100%+2rem)] px-4"
-            aria-label="Pangunahing presyo ngayon"
-          >
-            <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-6 bg-gradient-to-r from-orange-500/90 to-transparent sm:hidden" />
-            <div className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-6 bg-gradient-to-l from-red-500/90 to-transparent sm:hidden" />
-
-            <div className="scrollbar-hide flex items-center gap-4 overflow-x-auto px-1 sm:hidden">
-              {priceTags.map((tag) => (
-                <div
-                  key={tag.label}
-                  className="flex shrink-0 items-center gap-1.5"
-                  aria-label={`${tag.label} ${formatPeso(tag.price)}`}
-                >
-                  <span className="text-sm shrink-0" aria-hidden="true">
-                    {getDotEmoji(tag.price)}
-                  </span>
-                  <span className="whitespace-nowrap text-sm text-white/90">
-                    <span className="font-semibold">{tag.label}</span>{" "}
-                    <span className="font-black">{formatPeso(tag.price)}</span>
-                  </span>
-                </div>
-              ))}
-              <a
-                href="/prices"
-                className="shrink-0 whitespace-nowrap text-sm font-bold text-white underline decoration-white/40 underline-offset-2 transition-colors hover:decoration-white/80"
-              >
-                More Prices →
-              </a>
-            </div>
-
-            <div className="hidden items-center justify-center gap-x-6 gap-y-2 sm:flex">
-              {priceTags.map((tag) => (
-                <div
-                  key={tag.label}
-                  className="flex items-center gap-1.5"
-                  aria-label={`${tag.label} ${formatPeso(tag.price)}`}
-                >
-                  <span className="text-sm shrink-0" aria-hidden="true">
-                    {getDotEmoji(tag.price)}
-                  </span>
-                  <span className="whitespace-nowrap text-sm text-white/90">
-                    <span className="font-semibold">{tag.label}</span>{" "}
-                    <span className="font-black">{formatPeso(tag.price)}</span>
-                  </span>
-                </div>
-              ))}
-              <a
-                href="/prices"
-                className="whitespace-nowrap text-sm font-bold text-white underline decoration-white/40 underline-offset-2 transition-colors hover:decoration-white/80"
-              >
-                More Prices →
-              </a>
-            </div>
-          </nav>
+    <Frame>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+        "@context": "https://schema.org", "@type": "WebSite", name: siteName,
+        alternateName: "Ano Ulam?", url: siteUrl + "/", inLanguage: "fil",
+      }) }} />
+      <HomeHeader
+        day={today}
+        pantryCount={Object.keys(home.stock).length}
+        recipeId={featuredId}
+        dishName={pickedRecipe?.name || ""}
+        basket={featuredBasket}
+        ready={ready}
+        receiptHref={featuredId && (finished || !showsPick)
+          ? "/ulam?ulam=" + encodeURIComponent(featuredId) : "#sangkap-at-gastos"}
+        priceTags={pricedStaples(market?.prices || {})}
+      />
+      <main id="main-content" tabIndex={-1} className="k-wrap py-5">
+        <p className="sr-only" role="status">
+          {pick && !finished
+            ? filter === "lahat"
+              ? "Ulam ngayon: " + pick.name + (pick.cents === null ? "." : ", " + pesos(pick.cents) + " ang bibilhin.")
+              : `${selectedTab.label}: ${visible.length} ulam ngayon.`
+            : ""}
+        </p>
+        <div className="home-menu-tools">
+          {ready && !finished && <ProteinTabs value={filter} onChange={setFilter} allButtonRef={allTab} />}
+          <RecipeCart cartRef={cartButton} />
         </div>
-      </header>
-
-      <main
-        id="main-content"
-        className="mx-auto max-w-2xl px-4 py-5"
-        aria-live="polite"
-        aria-atomic="false"
-      >
-        {/*
-          "Para sa ilan?" sits ABOVE the protein tabs because it answers a
-          different kind of question. The tabs are a filter you browse with; the
-          band is a setting you choose once and the phone remembers.
-        */}
-        {meals.length > 0 && <ServingsPicker value={band} onChange={setBand} />}
-        {/*
-          The way into the pantry, and the proof that it is switched on. A
-          setting that quietly changes every price on the page has to be visible
-          somewhere the person can find and undo it.
-        */}
-        {meals.length > 0 && <PantryBanner owned={owned} />}
-        {/* ── Filter Tabs ── */}
-        {meals.length > 0 && (
-          <div className="scrollbar-hide -mx-4 mb-4 flex items-center gap-2 overflow-x-auto px-4 pb-1">
-            {PROTEIN_TABS.map((tab) => {
-              const isActive = activeFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveFilter(tab.key)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
-                    isActive
-                      ? "bg-amber-600 text-white shadow-sm"
-                      : "bg-white text-gray-600 hover:bg-amber-50 hover:text-amber-700 border border-gray-200"
-                  }`}
-                >
-                  {tab.label}
+        {visible.length > 0 && filter === "lahat" && <TodaySavings dishes={visible} />}
+        {!ready ? (
+          <div className="sheet empty-block" role="status">
+            <p>Kinukuha ang mga presyo…</p>
+          </div>
+        ) : finished ? (
+          <section className="sheet">
+            <h2>Niluto mo ngayong araw · {pickedRecipe?.name}</h2>
+            <p>Naitala na ang niluto mo. Bukas ulit ang susunod na rekomendasyon.</p>
+            <Link href={featuredId ? "/listahan?receipt=" + encodeURIComponent(tripKey(today, featuredId)) : "/listahan"} className="text-link">
+              Tingnan ang listahan →
+            </Link>
+            <WeekHistory priced={priced} />
+          </section>
+        ) : visible.length && pick ? (
+          <>
+            {budgetRequested && <HouseholdTools />}
+            <ul key={filter} id="mga-ulam" className="mt-3 space-y-3 sm:mt-5" aria-label="Mga ulam ngayon">
+              {visible.map((b, i) => (
+                <li key={b.recipeId} id={i === 1 ? "ibang-ulam" : undefined}>
+                  <MenuSuggestion
+                    basket={b}
+                    pick={pick}
+                    first={i === 0}
+                    cheapest={b.recipeId === cheapestId}
+                    label={b.recipeId !== id ? undefined :
+                      chosen ? "Pinili mo ngayon" : cheapestToday ? "Pinakasulit ngayong araw" : "Ulam ngayong araw"}
+                    onCheck={checkIngredient}
+                    cartRef={cartButton}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : pick && selectedTab.ingredient ? (
+          <article className="category-empty" lang="fil" aria-labelledby="category-empty-title">
+            <Image className="category-illustration" src={stickerPath(selectedTab.ingredient)} alt="" width={144} height={144} unoptimized />
+            <h2 id="category-empty-title">Wala munang {selectedTab.label.toLocaleLowerCase("fil")} sa menu.</h2>
+            <button type="button" className="primary category-return" onClick={() => {
+              setFilter("lahat");
+              allTab.current?.focus({ preventScroll: true });
+            }}>
+              Tingnan ang {menu.length > 1 ? menu.length + " " : ""}ulam ngayon
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </article>
+        ) : (
+          <section className="sheet empty-block" id="sangkap-at-gastos" tabIndex={-1}>
+            <h2>Walang pasok na ulam ngayon.</h2>
+            <p className="empty-hero">
+              {cheapest && stop?.kind === "budget" ? (
+                "Pinakamababa ang " +
+                cheapest.name +
+                " sa " +
+                pesos(cheapest.cents!) +
+                ". Kulang ng " +
+                pesos(stop.short) +
+                " sa badyet."
+              ) : stop?.kind === "rotation" ? (
+                <>
+                  Naitampok o naluto na nitong linggo ang lahat ng puwedeng ulam na may kumpletong presyo. May
+                  babalik <DateLabel day={stop.available} short />.
+                </>
+              ) : stop?.kind === "price" ? (
+                "Wala pang kumpletong tantiya. Kulang ang presyo ng " +
+                stop.ingredient.toLocaleLowerCase() +
+                "."
+              ) : (
+                "Walang pasok sa kasalukuyang pantry, presyo at iniiwasang sangkap."
+              )}
+            </p>
+            <div className="button-row">
+              {stop?.kind === "budget" ? (
+                <button className="inline-link" onClick={() => reveal("badyet-ngayon")}>
+                  Baguhin ang badyet
                 </button>
-              );
-            })}
-          </div>
+              ) : stop?.kind === "rotation" ? (
+                <button className="inline-link" onClick={() => reveal("kasaysayan-ng-ulam")}>
+                  Kailan puwedeng ulitin?
+                </button>
+              ) : stop?.kind === "price" ? (
+                <Link
+                  className="inline-link"
+                  href={"/pantry?item=" + encodeURIComponent(stop.ingredient) + "&presyo=1"}
+                >
+                  Ilagay ang presyo sa suki
+                </Link>
+              ) : (
+                <Link className="inline-link" href="/pantry">
+                  Ayusin ang pantry at mga pagpipilian
+                </Link>
+              )}
+            </div>
+            <WeekHistory priced={priced} />
+          </section>
         )}
-
-        {/* ── Empty state ── */}
-        {meals.length === 0 && !error && (
-          <Card className="border-gray-200 bg-gradient-to-br from-amber-50 to-orange-50">
-            <CardContent className="p-12 text-center">
-              <div className="mb-4 text-5xl">🍳</div>
-              <p className="mb-2 text-xl font-bold text-amber-900">Wala pang data ngayon.</p>
-              <p className="text-lg text-amber-700">Babalik kami bukas ng 10AM!</p>
-              {/*
-                The five-day outage in Jul 2026 left this card as the entire
-                site. The recipes never depend on the daily run, so there is
-                always somewhere to go from here.
-              */}
-              <a
-                href="/ulam"
-                className="mt-5 inline-block rounded-xl bg-amber-600 px-5 py-3 font-bold text-white transition-colors hover:bg-amber-700"
-              >
-                🍲 Tingnan ang {RECIPES.length} recipe
-              </a>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* ── Filtered empty state ── */}
-        {meals.length > 0 && filteredMeals.length === 0 && (
-          <Card className="border-gray-200 bg-white">
-            <CardContent className="p-10 text-center">
-              <div className="mb-3 text-4xl">🔍</div>
-              <p className="font-semibold text-gray-700">
-                Walang {PROTEIN_TABS.find((t) => t.key === activeFilter)?.label} ngayon.
-              </p>
-              <p className="mt-1 text-sm text-gray-500">Wala sa listahan ng murang ulam ngayon.</p>
-              <a
-                href="/ulam"
-                className="mt-4 inline-block rounded-lg bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100"
-              >
-                Tingnan lahat ng ulam →
-              </a>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* ── Meal cards ── */}
-        {filteredMeals.length > 0 && (
-          <ul className="space-y-3" aria-label="Meal suggestions">
-            {filteredMeals.map((meal, i) => (
-              <MealCard key={meal.name} meal={meal} index={i} band={band} owned={owned} />
-            ))}
-          </ul>
-        )}
-
-        {/* ── Bottom nav buttons ── */}
-        {meals.length > 0 && (
-          <div className="flex flex-col gap-3 pb-8 pt-4">
-            {/*
-              The 8 cards above are today's picks. 47 recipes exist, and until
-              this link there was no way to reach the other 39 at all.
-            */}
-            <a
-              href="/ulam"
-              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-4 text-lg font-bold text-white shadow-sm transition-all hover:shadow-md"
-            >
-              🍲 Lahat ng Ulam ({RECIPES.length})
-            </a>
-            {pathname !== "/prices" && (
-              <a
-                href="/prices"
-                className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 py-4 text-lg font-bold text-white shadow-sm transition-all hover:shadow-md"
-              >
-                🛒 See All Prices
-              </a>
-            )}
-            {pathname !== "/about" && (
-              <a
-                href="/about"
-                className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white py-3 text-sm font-medium text-amber-700 transition-all hover:bg-amber-50"
-              >
-                ℹ️ About Ma, Ano Ulam?
-              </a>
-            )}
-          </div>
-        )}
+        {ready && !visible.length && (!pick || budgetRequested) && <HouseholdTools />}
+        {visible.length > 0 && filter !== "lahat" && <TodaySavings dishes={visible} />}
+        {ready && !pick && <MarketStatus />}
       </main>
-      <Footer />
-    </div>
+    </Frame>
   );
 }

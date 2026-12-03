@@ -1,0 +1,45 @@
+.market-board-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 31%); align-items: end; gap: .85rem; }
+.market-board-tools label { display: grid; align-items: start; gap: .35rem; color: #5d4b38; font-size: .78rem; font-weight: 650; }
+.market-board-tools .region-select { margin: 0; }
+.market-lookup-field { display: flex; align-items: center; gap: .55rem; min-width: 0; padding-inline: .65rem; border: 1px solid #c6b392; border-radius: .55rem; background: var(--paper); }
+.market-lookup-field svg { flex: none; color: #76644d; }
+.market-lookup-field:focus-within { outline: 2px solid var(--rust); outline-offset: 1px; }
+.k-app .market-lookup-field input { min-width: 0; width: 100%; height: 2.6rem; padding: 0; background: transparent; border: 0; outline: none; box-shadow: none; font: 500 .9rem/1.35 "Ulam Montserrat", sans-serif; }
+.market-lookup-field input::placeholder { color: #72634f; opacity: 1; }
+.market-board-tools .region-select select { width: 100%; min-width: 0; height: calc(2.6rem + 2px); padding: .4rem .55rem; border: 1px solid #c6b392; border-radius: .55rem; background: var(--paper); color: var(--menu-ink); font: 550 .88rem "Ulam Montserrat", sans-serif; }
+.market-board-categories { display: flex; flex-wrap: wrap; gap: .18rem .55rem; margin-top: .7rem; padding-bottom: .55rem; border-bottom: 1px solid var(--rule); }
+.market-board-categories button { padding: .45rem .6rem; border-radius: .45rem; color: var(--quiet); font-size: .8rem; font-weight: 630; }
+.market-board-categories button:hover { background: #f5ead6; }
+.market-board-categories button[aria-pressed="true"] { color: #fff9ef; background: var(--rust); }
+.market-board-caption { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .6rem; margin: 1.2rem 0 .65rem; }
+.market-board-caption .paper-note { font-size: .75rem; }
+.market-table-wrap { overflow: hidden; }
+.market-table { width: 100%; border-collapse: collapse; line-height: 1.35; }
+.market-table thead { background: #edf0e2; color: #38503b; font-size: .76rem; }
+.market-table th, .market-table td { padding: .55rem clamp(.65rem, 2.2vw, 1.1rem); text-align: start; vertical-align: middle; }
+.market-table th:last-child, .market-table td { text-align: end; }
+.market-table thead th { padding-block: .12rem; }
+.market-table thead button { display: inline-flex; gap: .35rem; align-items: center; padding: .5rem 0 .5rem .5rem; font-weight: 700; }
+.market-table tbody tr { border-top: 1px solid #e8decc; }
+.market-item { display: flex; align-items: center; gap: .65rem; font-size: .91rem; font-weight: 650; }
+.market-item-art { display: grid; flex: 0 0 1.6rem; height: 1.75rem; place-items: center; color: #766952; }
+.market-item-art img { width: 100%; height: auto; object-fit: contain; }
+.market-recipes { display: flex; align-items: center; gap: .25rem; width: fit-content; min-height: 1.4rem; color: var(--green); font-size: .71rem; font-weight: 560; }
+.market-recipes:hover { text-decoration: underline; }
+.market-table td { color: var(--green); font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.market-table td small { margin-inline-start: .16rem; color: var(--quiet); font-size: .73rem; }
+.market-board .paper-state h3 { font-size: 1.14rem; font-weight: 700; }
+@media (max-width: 30rem) {
+  .market-board-tools { grid-template-columns: minmax(0, 1fr) minmax(6rem, 34%); gap: .5rem; }
+  .market-board-categories { display: grid; grid-template-columns: 1fr 1.35fr 1.1fr; gap: .15rem .3rem; }
+  .market-board-categories button { padding-inline: .15rem; }
+  .market-item { gap: .4rem; }
+  .market-table th, .market-table td { padding-inline: .6rem; }
+}
+@media (max-width: 23rem) {
+  .market-board-tools { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .market-board-categories button, .market-table thead button { min-height: 44px; }
+  .k-app .market-lookup-field input, .market-board-tools .region-select select { min-height: 44px; font-size: 1rem; }
+}

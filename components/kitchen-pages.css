@@ -1,0 +1,71 @@
+.kitchen-page-cover { font-family: "Ulam Montserrat", "Segoe UI", sans-serif; }
+.kitchen-page-cover {
+  color: #fff8e8;
+  background: linear-gradient(102deg, #89320e, #a43b12f2 41%, #ba441547 78%, transparent), var(--ulam-orange-background);
+}
+.kitchen-page-mast { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .88rem 1.15rem; }
+.kitchen-page-intro { min-width: 0; }
+.kitchen-page-home { display: inline-flex; align-items: center; gap: .38rem; min-height: 1.85rem; font-size: .8rem; font-weight: 630; }
+.kitchen-page-home:hover { text-decoration: underline; text-underline-offset: .2em; }
+.k-app .kitchen-page-home:focus-visible { outline-color: #fff4da; }
+.kitchen-page-intro h1 { margin: .2rem 0 .48rem; color: inherit; font: 700 clamp(2.4rem, 4.65vw, 3.85rem)/1.04 var(--menu-serif); letter-spacing: -.035em; }
+.kitchen-page-intro h1 em { color: #ffe3ae; font-weight: 400; }
+.kitchen-page-date { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; min-height: 1.28rem; font-size: .82rem; font-weight: 500; }
+.kitchen-page-date svg { flex: none; }
+.kitchen-page-cover-art { position: relative; flex: none; width: 28%; max-width: 12rem; aspect-ratio: 1.9; pointer-events: none; }
+.kitchen-page-cover-art img { position: absolute; object-fit: contain; filter: drop-shadow(0 4px 5px #59240840); }
+.kitchen-page-cover-art img:first-child { width: 46%; right: 0; top: 0; transform: rotate(8deg); }
+.kitchen-page-cover-art img:last-child { width: 51%; left: 6%; bottom: 0; transform: rotate(-8deg); }
+
+
+.kitchen-page-art { position: relative; flex: none; width: clamp(5rem, 18vw, 8.2rem); height: 6rem; pointer-events: none; }
+.kitchen-page-art img { position: absolute; object-fit: contain; filter: drop-shadow(0 4px 4px #54220c38); }
+.kitchen-page-art.ingredients img:first-child { width: 65%; left: 0; top: 0; transform: rotate(-15deg); }
+.kitchen-page-art.ingredients img:last-child { width: 58%; right: 0; bottom: 0; transform: rotate(8deg); }
+.kitchen-page-art.plate img, .kitchen-page-art.pot img { inset: 0; width: 100%; height: 100%; }
+.kitchen-page-art.pot { height: 6.7rem; }
+.kitchen-page-mast:has(.kitchen-page-art.plate) h1 { font-size: clamp(2.05rem, 4.2vw, 3.08rem); }
+.kitchen-page-mast:has(.kitchen-page-art.plate) h1 em { white-space: nowrap; }
+@media (max-width: 49rem) {
+  .kitchen-page-mast { padding-block: .5rem .88rem; }
+}
+@media (max-width: 35rem) {
+  .kitchen-page-cover-art, .kitchen-page-art { width: clamp(4rem, 21vw, 7rem); height: auto; aspect-ratio: 1; margin: 0; }
+  .kitchen-page-art.pot { height: auto; }
+  .kitchen-page-cover-art img:first-child { display: none; }
+  .kitchen-page-cover-art img:last-child { position: static; width: 100%; }
+  .kitchen-page-mast { gap: .5rem; }
+  .kitchen-page-intro h1 { font-size: clamp(2.05rem, 8.2vw, 2.8rem); }
+  .kitchen-page-mast:has(.kitchen-page-art.plate) h1 { font-size: clamp(2.05rem, 8.2vw, 2.8rem); }
+  .kitchen-page-date { gap: .23rem; font-size: .72rem; }
+  .kitchen-page-date svg { width: .85rem; }
+}
+@media (max-width: 23rem) {
+  .kitchen-page-mast { position: relative; }
+  .kitchen-page-intro { width: 100%; }
+  .kitchen-page-cover-art, .kitchen-page-art { position: absolute; top: .45rem; right: .95rem; width: 2.65rem; }
+  .kitchen-page-mast:has(.kitchen-page-art) h1 { margin-top: .65rem; }
+}
+@media (pointer: coarse) { .kitchen-page-home { min-height: 44px; } }
+
+.kitchen-paper {
+  --paper: #fffefa;
+  --rule: #e5d6bf;
+  --quiet: #685845;
+  --green: #30553e;
+  --rust: #903d16;
+  padding-block: clamp(1.5rem, 3.3vw, 2.4rem) 1.25rem;
+  color: var(--menu-ink);
+  font-family: "Ulam Montserrat", "Segoe UI", sans-serif;
+}
+.kitchen-paper h2, .kitchen-paper h3 { font-family: var(--menu-serif); }
+.kitchen-paper h2 { font-size: clamp(1.4rem, 3.5vw, 1.8rem); line-height: 1.14; font-weight: 700; letter-spacing: -.025em; }
+.kitchen-paper .paper-panel { border: 1px solid var(--rule); border-radius: .85rem; background: var(--paper); }
+.kitchen-paper .paper-note { color: var(--quiet); font-size: .82rem; line-height: 1.6; }
+.kitchen-paper .paper-link { color: var(--green); text-decoration: underline; text-underline-offset: .18em; font-weight: 650; }
+.kitchen-paper :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+.kitchen-paper .paper-action { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.25rem; padding: .4rem .7rem; border: 1px solid #b9baa6; border-radius: .48rem; background: var(--paper); color: var(--green); font-size: .8rem; font-weight: 650; }
+.kitchen-paper .paper-action:hover { background: #f1f3e8; }
+.kitchen-paper .paper-state { padding: 1.6rem 1.2rem; }
+.kitchen-paper .paper-state > * + * { margin-top: .5rem; }
+@media (pointer: coarse) { .kitchen-paper .paper-action { min-height: 44px; } }

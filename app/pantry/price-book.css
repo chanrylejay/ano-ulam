@@ -1,0 +1,129 @@
+.price-book-dialog {
+  --book-columns: minmax(0, 1fr) 6.5rem var(--book-price-width);
+  --book-price-width: 6.15rem;
+  --book-column-height: 1.65rem;
+  --book-gap: 1rem;
+}
+.price-book-dialog:modal { overscroll-behavior: contain; }
+.price-book-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1.1rem var(--editor-gutter);
+  border-bottom: 1px solid #cbd7c7;
+  background: #e8f0e3;
+  color: #273e30;
+}
+.price-book-heading form { flex: none; }
+.price-book-heading .pantry-panel-back { min-height: var(--editor-field-target); }
+.price-book-search { padding-inline: var(--editor-gutter); }
+.price-book-search label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  min-height: max(2rem, var(--editor-field-target));
+  padding-inline: .65rem;
+  border: 1px solid #969a89;
+  border-radius: .4rem;
+  color: var(--editor-muted);
+}
+.price-book-search svg { flex: none; color: #4d6d54; }
+.price-book-dialog .price-book-search input {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--editor-field-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--editor-ink);
+  font-size: .875rem;
+  line-height: 1.25;
+  caret-color: var(--editor-green);
+}
+.price-book-search input::placeholder { color: var(--editor-muted); opacity: 1; }
+.price-book-search label:focus-within { outline: 2px solid var(--editor-green); outline-offset: 1px; }
+.price-book-dialog .price-book-search input:focus-visible { outline: none; }
+.price-book-market {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  max-width: 35%;
+  margin: 0;
+  color: #42604b;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.price-book-market span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.price-book-form { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
+.price-book-scroll {
+  height: calc(var(--book-column-height) + var(--editor-list-height));
+  scroll-padding-block: var(--book-column-height) 0;
+  scrollbar-gutter: stable;
+}
+.price-book-columns,
+.price-book-row {
+  display: grid;
+  grid-template-columns: var(--book-columns);
+  align-items: center;
+  column-gap: var(--book-gap);
+  margin-inline: var(--editor-gutter);
+}
+.price-book-columns {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  min-height: var(--book-column-height);
+  border-block: 1px solid var(--editor-line);
+  background: var(--editor-paper);
+  color: var(--editor-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.price-book-row[data-pending], .price-book-row:focus-within { background: #f0f4eb; }
+.price-book-ingredient > span { overflow-wrap: anywhere; }
+.price-book-pack-label { color: var(--editor-muted); font-size: .76rem; font-weight: 500; }
+.price-book-pesos { --editor-field-width: var(--book-price-width); }
+.price-book-currency {
+  position: absolute;
+  inset-inline-start: .42rem;
+  color: var(--editor-muted);
+  font-size: .76rem;
+  pointer-events: none;
+}
+.price-book-dialog .price-book-pesos input { padding-inline-start: 1.2rem; }
+.price-book-empty { margin: 1rem var(--editor-gutter); color: var(--editor-muted); font-size: .88rem; }
+.price-book-footer p { margin: 0; color: var(--editor-muted); font-size: .8rem; line-height: 1.35; }
+.price-book-footer p[data-error] { color: #8c3627; }
+
+@media (max-width: 30rem) {
+  .price-book-dialog {
+    --book-price-width: 5.25rem;
+    --book-columns: minmax(0, 1fr) 5.65rem var(--book-price-width);
+    --book-gap: .5rem;
+    --editor-amount-width: 3.5rem;
+  }
+  .price-book-heading { padding-block: .85rem; }
+}
+@media (max-width: 22rem) {
+  .price-book-dialog {
+    --editor-gutter: .75rem;
+    --editor-amount-width: 3.125rem;
+    --book-columns: minmax(0, 1fr) 4.9rem var(--book-price-width);
+    --book-gap: .375rem;
+  }
+  .price-book-ingredient { gap: .3rem; }
+  .price-book-ingredient > img { width: 1.2rem; height: 1.2rem; }
+  .price-book-search label { gap: .3rem; padding-inline: .45rem; }
+}
+@media (pointer: coarse) {
+  .price-book-dialog .price-book-search input { font-size: 1rem; }
+}
+@media (max-height: 30rem) {
+  .price-book-heading { padding-block: .6rem; }
+}

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as cheerio from "cheerio";
+import { findLatestPDFUrl, fetchPDFText, sheetDate } from "@/lib/da-sheet";
 import { sql } from "@/lib/db";
 import { callDeepSeekWithUsage } from "@/lib/deepseek";
 import {
@@ -12,46 +12,6 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-async function fetchPDFText(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch PDF: ${response.status}`);
-  }
-
-  const arrayBuffer = await response.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const pdfParse = await import("pdf-parse");
-  const data = await pdfParse.default(buffer);
-  return data.text;
-}
-
-async function findLatestPDFUrl(): Promise<string | null> {
-  try {
-    const response = await fetch("https://www.da.gov.ph/price-monitoring/");
-    if (!response.ok) {
-      throw new Error(`Failed to fetch DA page: ${response.status}`);
-    }
-
-    const html = await response.text();
-    const $ = cheerio.load(html);
-
-    const pdfLinks: string[] = [];
-    $('a[href*="Daily-Price-Index"][href$=".pdf"]').each((_, element) => {
-      const href = $(element).attr("href");
-      if (href) {
-        const fullUrl = href.startsWith("http") ? href : `https://www.da.gov.ph${href}`;
-        pdfLinks.push(fullUrl);
-      }
-    });
-
-    return pdfLinks.length > 0 ? pdfLinks[0] : null;
-  } catch (error) {
-    console.error("Error finding PDF URL:", error);
-    return null;
-  }
-}
 
 export async function GET(request: NextRequest) {
   return POST(request);
@@ -110,17 +70,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const today = new Date().toISOString().split("T")[0];
-
-    // ── Already ingested? ────────────────────────────────────────────
-    const existingPrices = await sql`
-      SELECT id FROM prices WHERE price_date = ${today} LIMIT 1
-    `;
-
-    if (existingPrices.length > 0) {
-      return NextResponse.json({ message: "Prices already ingested for today" });
-    }
-
     // ── Find and read the PDF ────────────────────────────────────────
     const pdfUrl = await findLatestPDFUrl();
     if (!pdfUrl) {
@@ -137,6 +86,11 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
+
+    const today = sheetDate(pdfText);
+    if (!today) return NextResponse.json({ error: "DA sheet date is missing" }, { status: 422 });
+    const existingPrices = await sql`SELECT id FROM prices WHERE price_date = ${today} LIMIT 1`;
+    if (existingPrices.length) return NextResponse.json({ message: "Sheet already ingested", date: today });
 
     // ── PRIMARY: read the sheet in code ──────────────────────────────
     // ~1 second, no cost, no network. See lib/da-parser.ts for why this

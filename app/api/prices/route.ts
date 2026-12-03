@@ -1,8 +1,11 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { buildHouseholdMarket } from "@/lib/market-summary";
+import { ingredientLinksForRecord } from "@/lib/meal-finder";
+import { isRegion, regionalFeed, regionalMarket } from "@/lib/regions";
 import { NextRequest, NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import { developmentSheet } from "@/lib/da-sheet";
 import { getDisplayName, isHidden } from "@/lib/commodity-names";
 import { competeOnPrice } from "@/lib/price-competition";
 
@@ -15,41 +18,40 @@ const NO_STORE_HEADERS = {
   "Vercel-CDN-Cache-Control": "no-store",
 };
 
+async function readStoredPrices() {
+  const { sql } = await import("@/lib/db");
+  const prices = await sql`SELECT p.id, p.price_date, p.price_prevailing, p.commodity_id,
+                                c.name, c.category, c.specification
+                           FROM prices p JOIN commodities c ON p.commodity_id = c.id
+                           WHERE p.price_date = (SELECT MAX(price_date) FROM prices)
+                             AND p.price_prevailing IS NOT NULL
+                           ORDER BY p.price_prevailing ASC`;
+  return { prices, date: prices[0]?.price_date ?? null };
+}
+
 export async function GET(request: NextRequest) {
+  const slug = request.nextUrl.searchParams.get("region");
+  if (slug && slug !== "ncr") {
+    if (!isRegion(slug)) return NextResponse.json({ error: "Unknown region" }, { status: 400 });
+    try {
+      const response = await fetch(regionalFeed, {
+        next: { revalidate: 21600 },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.ok) {
+        const market = regionalMarket(await response.json(), slug);
+        if (market) return NextResponse.json(market, { headers: NO_STORE_HEADERS });
+      }
+    } catch {}
+    return NextResponse.json({ error: "Regional prices unavailable" }, { status: 503, headers: NO_STORE_HEADERS });
+  }
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
     const sort = searchParams.get("sort") || "asc";
 
-    // Always get the latest available date
-    const latestDate = await sql`
-      SELECT DISTINCT price_date FROM prices
-      ORDER BY price_date DESC
-      LIMIT 1
-    `;
-
-    if (latestDate.length === 0) {
-      return NextResponse.json({ prices: [], date: null }, { headers: NO_STORE_HEADERS });
-    }
-
-    const priceDate = latestDate[0].price_date;
-
-    // Get ALL prices for that date
-    const allPrices = await sql`
-      SELECT
-        p.id,
-        p.price_date,
-        p.price_prevailing,
-        p.commodity_id,
-        c.name,
-        c.category,
-        c.specification
-      FROM prices p
-      JOIN commodities c ON p.commodity_id = c.id
-      WHERE p.price_date = ${priceDate}
-        AND p.price_prevailing IS NOT NULL
-      ORDER BY p.price_prevailing ASC
-    `;
+    const { prices: allPrices, date: priceDate } = process.env.NODE_ENV === "development"
+      ? await developmentSheet() : await readStoredPrices();
 
     /*
       COSTING and DISPLAY are different questions, and answering them with the
@@ -109,6 +111,7 @@ export async function GET(request: NextRequest) {
         },
       }));
     } else {
+      const currentMarket = buildHouseholdMarket(shaped);
       filtered = competeOnPrice(shaped)
         // Hiding is decided on the WINNER, after the contest. Deciding before it
         // would let a hide rule knock out the cheap row and hand the page to a
@@ -129,6 +132,10 @@ export async function GET(request: NextRequest) {
             },
             /** How many rows this beat. Lets the UI say "3 variants compared". */
             beat: product.variants.length - 1,
+            recipeIngredients: ingredientLinksForRecord(
+              { name: w.name, category: w.category, specification: w.specification || "", price: w.price_prevailing },
+              currentMarket,
+            ),
           };
         })
         .sort((a: any, b: any) => a.price_prevailing - b.price_prevailing);

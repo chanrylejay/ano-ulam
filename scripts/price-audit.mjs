@@ -14,7 +14,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 import {
-  RECIPES, calculateRecipeCostDetailed, pantryItemPrice, PANTRY_SOURCES, pantryRole,
+  RECIPES, calculateRecipeCostDetailed, pantryItemPrice, pantryRetailQuote, PANTRY_SOURCES, pantryRole,
 } from "../lib/recipes.ts";
 import { parseDAPriceIndex, buildPriceMap, resolvePrice } from "../lib/da-parser.ts";
 import { GROCERY_ITEMS, candidatesFor } from "../lib/grocery-items.ts";
@@ -141,7 +141,7 @@ const PANTRY_SOURCE_KIND = {
   "Sweet chili sauce": "ShopSuki", Mayonnaise: "ShopSuki", "Oyster sauce": "ShopSuki",
   Breadcrumbs: "ShopSuki", "Banana ketchup": "ShopSuki", "Green peas": "ShopSuki",
   Raisins: "ShopSuki", "Atsuete powder": "ShopSuki", Laurel: "ShopSuki",
-  Tanglad: "ShopSuki", "Puso ng saging": "ShopSuki",
+  Tanglad: "ShopSuki", "Puso ng saging": "Chan",
   Bawang: "DA", Kalamansi: "DA", Luya: "DA", "Bell pepper": "DA",
   "Siling labuyo": "DA", Kintsay: "DA",
   Paminta: "Chan",
@@ -170,8 +170,9 @@ for (const recipe of RECIPES) {
   // pesos under the engine on all 47 dishes, which is exactly its job.
   for (const item of recipe.pantryItems) {
     if (pantryRole(recipe, item.name) !== "charged") continue;
-    const price = pantryItemPrice(item.name);
+    const price = pantryItemPrice(item.name, item.amount, priceMap);
     if (price === undefined) continue;
+    const pack = pantryRetailQuote(item.name, item.amount, priceMap);
     rows.push({
       name: item.name,
       amount: item.amount,
@@ -179,10 +180,10 @@ for (const recipe of RECIPES) {
       qty: 1,
       unit: "pcs",
       optional: false,
-      source: PANTRY_SOURCE_KIND[item.name] || "UNTRACED",
-      detail: PANTRY_SOURCES[item.name] || "priced but not recorded in PANTRY_SOURCES",
+      source: pack?.source?.startsWith("ShopSuki") ? "ShopSuki" : pack?.source?.startsWith("DA ") ? "DA" : pack?.source || PANTRY_SOURCE_KIND[item.name] || "UNTRACED",
+      detail: pack?.title || PANTRY_SOURCES[item.name] || "priced but not recorded in PANTRY_SOURCES",
       unitPrice: price,
-      adjustment: "flat tingi price for one dish, never price x amount",
+      adjustment: pack ? "whole packs covering the recipe amount" : "local quote for one dish",
       cost: price,
     });
   }
@@ -327,9 +328,10 @@ if (fs.existsSync(dtiPath)) {
 let shopsukiCatalogue = null;
 const shopArg = process.argv.indexOf("--shopsuki");
 if (shopArg !== -1 && process.argv[shopArg + 1]) {
-  const catalogue = JSON.parse(fs.readFileSync(process.argv[shopArg + 1], "utf8"));
+  const capture = JSON.parse(fs.readFileSync(process.argv[shopArg + 1], "utf8"));
+  const catalogue = Array.isArray(capture) ? capture : capture.rows;
   shopsukiCatalogue = {
-    totalProducts: catalogue.length,
+    totalProducts: capture.indexedProducts ?? catalogue.length,
     items: GROCERY_ITEMS.filter((i) => i.source === "shopsuki").map((item) => ({
       name: item.name,
       chosen: item.pack,
@@ -343,7 +345,7 @@ if (shopArg !== -1 && process.argv[shopArg + 1]) {
   console.log("");
   console.log("SHOPSUKI SHORTLISTS (every product that passes each item's filters)");
   for (const it of shopsukiCatalogue.items) {
-    console.log("  " + it.name + "  -> " + it.chosen.title + "  P" + it.chosen.price);
+    console.log("  " + it.name + "  -> " + (it.chosen ? it.chosen.title + "  P" + it.chosen.price : "No current pack"));
     console.log("     " + it.candidates.length + " candidates considered");
   }
 }

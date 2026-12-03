@@ -1,470 +1,410 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { RECIPES, pantryRole } from "@/lib/recipes";
-import { calculateRecipeNutrition } from "@/lib/nutrition";
-import { BASE_BAND, scaleAmount, scaleCost, type ServingBand } from "@/lib/servings";
-import { ownedDiscount } from "@/lib/pantry";
+import { useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Info } from "lucide-react";
+import { Card, CardContent } from "./ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { useKitchen } from "./Kitchen";
+import { PurchaseDetail, StartList } from "./DishReceipt";
+import { SwapChoices } from "./MealChoices";
+import { CookingSteps } from "./CookingSteps";
+import { RecipeIngredientRow, type CheckIngredient } from "./RecipeIngredientRow";
+import { RecipeNotebook } from "./RecipeNotebook";
+import { OptionalIngredientPicker } from "./OptionalIngredientPicker";
+import { EditRecipeButton } from "./PersonalRecipeEditor";
+import { DateLabel } from "./KitchenShell";
+import { regions } from "@/lib/regions";
+import { bandByKey } from "@/lib/servings";
+import { costBasket, needsFor, optionalNames, extraIngredientOptions, cookingAmount, pesos, roundQty, type Basket, type BasketRow, type PersonalIngredient } from "@/lib/basket";
+import { RECIPES } from "@/lib/recipes";
+import { recipeSwap } from "@/lib/recipe-options";
+import { calculateRecipeNutrition, recipeNutritionNote } from "@/lib/nutrition";
 
-/** Module-level so the default prop is referentially stable across renders. */
-const NOTHING_OWNED: ReadonlySet<string> = new Set<string>();
+const nutrientsInGrams = [
+  ["protein", "Protein"], ["fat", "Fat"], ["carbs", "Carbs"], ["fiber", "Fiber"],
+] as const;
 
-interface Ingredient {
-  name: string;
-  trend: "down" | "up" | "stable";
-  optional?: boolean;
-  amount?: string;
-  cost?: number;
-}
-
-interface Meal {
-  name: string;
-  estimated_cost: number;
-  servings: string;
-  ingredients: Ingredient[];
-  reason: string;
-  /**
-   * Why this dish is on the page today.
-   *   "mura" — picked on price
-   *   "iba"  — picked because it has waited longest, price ignored
-   * Optional so older cached rows written before V2.4 still render.
-   */
-  slot?: "mura" | "iba";
-}
-
-interface MealCardProps {
-  meal: Meal;
-  index: number;
-  /**
-   * Today's DA sheet cannot price a required ingredient, so there is no honest
-   * total to show. The recipe still renders; the cost does not. Defaults false,
-   * so the homepage is unaffected.
-   */
-  unpriced?: boolean;
-  /**
-   * How many people this card is costed for. Defaults to the base band, so any
-   * caller that has not adopted the picker renders exactly as it did before.
-   */
-  band?: ServingBand;
-  /**
-   * Ingredient names the person already has at home. Their cost comes off the
-   * total and their rows are struck through. Defaults to nothing owned, so any
-   * caller that has not adopted the pantry renders exactly as it did before.
-   */
-  owned?: ReadonlySet<string>;
-}
-
-function formatPeso(amount: number | undefined, multiplier: number): string {
-  if (amount === undefined || amount === null || Number.isNaN(amount)) return "";
-  return `₱${scaleCost(amount, multiplier)}`;
-}
-
-/** The cached row can carry the cost as a number OR as a "₱123" string. */
-function parseCost(meal: Meal): number | null {
-  if (meal.estimated_cost === undefined || meal.estimated_cost === null) return null;
-  const cost = Number(String(meal.estimated_cost).replace(/[₱,]/g, ""));
-  return Number.isFinite(cost) ? cost : null;
-}
-
-function getCostBadgeColor(cost: number): string {
-  const n = typeof cost === "number" ? cost : parseFloat(String(cost).replace(/[₱,]/g, ""));
-  if (isNaN(n)) return "bg-amber-500";
-  if (n <= 150) return "bg-emerald-500";
-  if (n <= 220) return "bg-amber-500";
-  return "bg-rose-500";
-}
-
-function getTrendArrow(trend: string): { icon: string; colorClass: string } {
-  if (trend === "down") return { icon: "↓", colorClass: "text-emerald-700" };
-  if (trend === "up") return { icon: "↑", colorClass: "text-rose-500" };
-  return { icon: "→", colorClass: "text-gray-300" };
-}
-
-function sortIngredients(ingredients: Ingredient[] = []): Ingredient[] {
-  return [...ingredients].sort((a, b) => {
-    if (!!a.optional === !!b.optional) return 0;
-    return a.optional ? 1 : -1;
-  });
-}
+type Props = {
+  basket: Basket;
+  reason?: ReactNode;
+  shoppingAction?: ReactNode;
+  featured?: boolean;
+  anchorId?: string;
+  label?: string;
+  catalog?: boolean;
+  onEditOptions?: () => void;
+  onCheck?: CheckIngredient;
+};
 
 export function MealCard({
-  meal,
-  index,
-  unpriced = false,
-  band = BASE_BAND,
-  owned = NOTHING_OWNED,
-}: MealCardProps) {
-  const [showIngredients, setShowIngredients] = useState(false);
-  const [showSteps, setShowSteps] = useState(false);
-  const [showNutrition, setShowNutrition] = useState(false);
+  basket,
+  reason,
+  shoppingAction,
+  featured = false,
+  anchorId,
+  label,
+  catalog = false,
+  onEditOptions,
+  onCheck,
+}: Props) {
+  const { home, update, band, market, today, ingredientCatalog } = useKitchen();
+  const missing = basket.rows.filter((r) => r.shortage > 0);
+  const card = useRef<HTMLElement>(null);
+  const sources = useRef<HTMLDetailsElement>(null);
+  const [tab, setTab] = useState("recipe");
+  const [extraNotice, setExtraNotice] = useState("");
+  const [pendingExtras, setPendingExtras] = useState<Record<string, { checked: boolean }>>({});
+  const recipe = RECIPES.find((r) => r.id === basket.recipeId)!;
+  const replacement = recipeSwap(recipe.id, basket.swapId)?.to;
+  const notebook = featured || catalog;
+  const originalOptions = basket.personal ? [] : optionalNames(recipe);
+  const hasBastingOil = originalOptions.includes("Atsuete oil");
+  const savedExtras = home.extras[recipe.id] || [];
+  const extras = hasBastingOil && home.mixAnnatto && !savedExtras.includes("Atsuete oil")
+    ? [...savedExtras, "Atsuete oil"] : savedExtras;
+  const originalChoices = originalOptions.length
+    ? needsFor(recipe, band.multiplier, originalOptions).filter(need => originalOptions.includes(need.name))
+    : [];
+  const savedChoices = extraIngredientOptions(recipe, home).map(need => ({ ...need, qty: roundQty(need.qty * band.multiplier) }));
+  const options = [...originalChoices, ...savedChoices];
+  const optionalNamesInCard = new Set(options.map(need => need.name));
+  const optionalChoices = options.filter(i => notebook || !extras.includes(i.name) || i.name === replacement);
+  // Keep the switches in place when the notebook gains or loses a priced ingredient.
+  const includedRows = basket.rows.filter(row => extras.includes(row.name) && optionalNamesInCard.has(row.name) && row.name !== replacement);
+  const nutrition = calculateRecipeNutrition(recipe);
+  const nutritionNote = recipeNutritionNote(recipe);
+  const previous = market?.previous;
+  const previousBasket =
+    previous && costBasket(recipe, band.multiplier, home, previous.prices, previous.date, extras, today);
+  const baseCents =
+    band.multiplier === 1
+      ? basket.cents
+      : costBasket(recipe, 1, home, market?.prices || {}, market?.date || "", extras, today).cents;
+  const tag =
+    basket.cents === null
+      ? "bg-gray-100 text-gray-600"
+      : baseCents !== null && baseCents <= 15000
+        ? "bg-emerald-500 text-white"
+        : baseCents !== null && baseCents <= 22000
+          ? "bg-amber-500 text-white"
+          : "bg-rose-500 text-white";
+  const homemade = hasBastingOil
+    ? costBasket(
+        recipe,
+        band.multiplier,
+        { ...home, mixAnnatto: !home.mixAnnatto },
+        market?.prices || {},
+        market?.date || "",
+        extras,
+        today,
+      )
+    : null;
 
-  // Client-side recipe lookup by name
-  const recipe = RECIPES.find((r) => r.name === meal.name);
-  const recipeForPantry = recipe;
-  const nutrition = recipe ? calculateRecipeNutrition(recipe) : null;
+  async function toggleExtra(name: string, checked: boolean, addition?: PersonalIngredient) {
+    onEditOptions?.();
+    const change = { checked };
+    setPendingExtras((pending) => ({ ...pending, [name]: change }));
+    let notice = "";
+    try {
+      await update((h) => {
+        const names = h.extras[recipe.id] || [];
+        const saved = h.optionalIngredients[recipe.id] || [];
+        if (checked && h.avoided.includes(name)) {
+          notice = `Nasa listahan ng iniiwasan mo ang ${name}.`;
+          return h;
+        }
+        let kitchen = h;
+        if (addition && !saved.some(item => item.name === name))
+          kitchen = { ...h, optionalIngredients: { ...h.optionalIngredients, [recipe.id]: [...saved, addition] } };
+        if (hasBastingOil && name === "Atsuete oil" && !checked && h.mixAnnatto)
+          kitchen = { ...kitchen, mixAnnatto: false };
+        if (names.includes(name) === checked) return kitchen;
+        const selected = checked ? [...names, name] : names.filter((n) => n !== name);
+        if (featured && checked) {
+          const priced = costBasket(
+            recipe, bandByKey(h.band).multiplier, kitchen, market?.prices || {}, market?.date || "", selected, today,
+          );
+          if (priced.cents === null) notice = `Hindi pa makuwenta ang gastos kapag kasama ang ${name}.`;
+          else if (h.cap !== null && priced.cents > h.cap) {
+            notice = `Kapag may ${name}, ${pesos(priced.cents)} ang gastos. Lampas ito sa badyet mong ${pesos(h.cap)}.`;
+          }
+          if (notice) return kitchen;
+        }
+        return { ...kitchen, extras: { ...h.extras, [recipe.id]: selected } };
+      });
+      setExtraNotice(notice);
+    } finally {
+      setPendingExtras((pending) => {
+        if (pending[name] !== change) return pending;
+        const next = { ...pending };
+        delete next[name];
+        return next;
+      });
+    }
+  }
 
-  const sortedIngredients = sortIngredients(meal.ingredients);
+  function ingredientRow(row: BasketRow) {
+    const old = previousBasket?.rows.find((r) => r.name === row.name)?.cents;
+    return (
+      <RecipeIngredientRow
+        key={row.name}
+        recipe={recipe}
+        row={row}
+        notebook={notebook}
+        onCheck={onCheck}
+        multiplier={basket.multiplier}
+        delta={row.cents != null && old != null ? row.cents - old : 0}
+        onRemove={
+          optionalNamesInCard.has(row.name) && row.name !== replacement
+            ? () => toggleExtra(row.name, false)
+            : undefined
+        }
+      />
+    );
+  }
 
-  /**
-   * The name of the first row that is a pantry good, or null when the dish has
-   * none. The "common ingredients" divider renders in front of it.
-   */
-  const firstCommonName = (() => {
-    if (!recipeForPantry) return null;
-    const pantryNames = new Set(recipeForPantry.pantryItems.map((p) => p.name));
-    const hit = sortIngredients(meal.ingredients).find((ing) => pantryNames.has(ing.name));
-    return hit ? hit.name : null;
-  })();
-  const visibleIngredients = sortedIngredients.filter((ing) => {
-    if (ing.optional && (!ing.cost || ing.cost === 0)) return false;
-    return true;
-  });
+  function openIngredient(name: string, quote = false) {
+    const row = Array.from(card.current?.querySelectorAll<HTMLElement>("[data-ingredient]") || [])
+      .find((el) => el.dataset.ingredient === name);
+    if (!row) return;
+    setTab("recipe");
+    if (sources.current) sources.current.open = false;
+    if (row instanceof HTMLDetailsElement) row.open = true;
+    const disclosure = row.querySelector<HTMLButtonElement>(".notebook-price");
+    if (disclosure?.getAttribute("aria-expanded") === "false") disclosure.click();
+    const editor = quote ? row.querySelector<HTMLDetailsElement>(".quote-edit") : null;
+    if (editor) editor.open = true;
+    requestAnimationFrame(() => {
+      const control = editor?.querySelector("summary") ?? disclosure ?? row.querySelector("summary");
+      control?.focus({ preventScroll: true });
+      control?.scrollIntoView({ block: "center" });
+    });
+  }
 
-  // ── The fridge, applied to this dish ──────────────────────────────
-  const baseCost = parseCost(meal);
-  const discount = ownedDiscount(meal.ingredients, owned);
-  // Floored at zero. Owning everything means the dish costs you nothing to shop
-  // for today, never a negative amount.
-  const effectiveBase = baseCost === null ? null : Math.max(0, baseCost - discount);
-  const saved = baseCost === null ? 0 : Math.min(discount, baseCost);
-  const ownedInThisDish = meal.ingredients.filter((ing) => owned.has(ing.name)).length;
-  const costLabel =
-    effectiveBase === null ? "₱?" : `₱${scaleCost(effectiveBase, band.multiplier)}`;
+  const dishTools = !notebook && (
+    <div className="dish-tools">
+      <details className="price-sources" ref={sources}>
+        <summary>Price sources</summary>
+        <div className="source-receipt">
+          {market && (
+            <p className="source-location">
+              Batayang presyo sa {regions[home.region]} · <DateLabel day={market.date} />
+              {market.date < today && " · Nakaraang tala"}
+            </p>
+          )}
+          {basket.rows.map((row) => (
+            <div key={row.name}>
+              <b>{row.name}</b>
+              {row.purchases.length ? (
+                <PurchaseDetail row={row} />
+              ) : (
+                <p>
+                  {row.shortage === 0
+                    ? "Nasa bahay. Walang bibilhin."
+                    : "Wala pang presyong magagamit."}
+                </p>
+              )}
+              <button
+                type="button"
+                className="inline-link"
+                onClick={() => openIngredient(row.name, true)}
+              >
+                Iba ang presyo sa amin<span className="sr-only"> para sa {row.name}</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+
+  const cardActions = (
+    <fieldset className="button-row card-actions" aria-label="Recipe actions" disabled={Object.keys(pendingExtras).length > 0}>
+      {shoppingAction ?? <StartList basket={basket} showArrow={!featured} />}
+    </fieldset>
+  );
 
   return (
-    <li>
-      <article
-        aria-label={`${meal.name}, ${unpriced ? "walang presyo ngayon" : `estimated cost ${costLabel}`}, serves ${band.label}`}
-        style={{ animationDelay: `${index * 80}ms` }}
-        className="animate-card-enter"
-      >
-        <Card className="overflow-hidden border-amber-100 bg-white shadow-sm hover:shadow-md transition-shadow duration-200 w-full max-w-2xl mx-auto">
-          <CardContent className="p-5 sm:p-6">
-            {/* ── Title + Total Price ── */}
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div className="min-w-0">
-                {/*
-                  Rotation picks are chosen for variety, not price, so they say
-                  so. Without this a ₱255 dish sits next to a ₱70 one with
-                  nothing to explain why, and the page quietly stops meaning
-                  "murang ulam".
-
-                  Deliberately NOT a pill. It was a bordered uppercase badge and
-                  Chan's verdict was "the badge is ugly" — the box is what made
-                  it shout. A quiet kicker line does the same job without
-                  competing with the dish name underneath it.
-                */}
-                {meal.slot === "iba" && (
-                  <span className="mb-0.5 block text-xs font-semibold text-amber-600">
-                    Maiba naman
-                  </span>
+    <article
+      ref={card}
+      id={anchorId}
+      tabIndex={anchorId ? -1 : undefined}
+      className="meal-card animate-card-enter"
+      aria-label={basket.name}
+      data-featured={notebook || undefined}
+    >
+      <Card className="mx-auto w-full max-w-2xl overflow-hidden border-amber-100 bg-white shadow-sm transition-shadow hover:shadow-md">
+        <CardContent className="p-5 sm:p-6">
+          {!catalog && <div className="daily-dish-title">
+            <div>
+              {label && <p className="daily-pick-label" lang="fil">{label}</p>}
+              <h2 className="text-lg font-bold leading-tight text-gray-950 sm:text-xl">{basket.name}</h2>
+            </div>
+            <div className="dish-price" aria-live="polite" aria-atomic="true">
+              <small>Estimated spend</small>
+              <strong className={"receipt-total rounded-full px-3 py-1.5 text-sm font-bold " + tag}>
+                {basket.cents === null ? "Price unavailable" : pesos(basket.cents)}
+              </strong>
+            </div>
+          </div>}
+          {dishTools}
+          {!notebook && (
+            <p className="serving-note">
+              🍽️ {band.label} · {missing.length} sangkap na bibilhin ·{" "}
+              {home.riceGrams ? "kasama ang bigas" : "ulam lang"}
+            </p>
+          )}
+          {reason && (
+            <p className="dish-why rounded-lg bg-amber-50" lang="fil">
+              <b className="reason-label">Bakit?</b>{" "}<span>{reason}</span>
+            </p>
+          )}
+          {!notebook && cardActions}
+          <Tabs className="recipe-tabs" value={tab} onValueChange={setTab}>
+            <TabsList aria-label={`Mga detalye ng ${recipe.name}`}>
+              <TabsTrigger value="recipe">Recipe</TabsTrigger>
+              <TabsTrigger value="cooking" lang="fil">Paano magluto?</TabsTrigger>
+              <TabsTrigger value="nutrition">Nutrition Facts</TabsTrigger>
+            </TabsList>
+            <div className="recipe-panel">
+              <TabsContent value="recipe" forceMount hidden={tab !== "recipe"}>
+                {notebook ? (
+                  <RecipeNotebook
+                    recipe={recipe} basket={basket} rows={basket.rows.filter(row => !includedRows.includes(row))}
+                    checklist={!!onCheck} ingredientRow={ingredientRow}
+                  />
+                ) : (
+                  <div className="recipe-tools">
+                    <EditRecipeButton recipe={recipe} personal={!!basket.personal} />
+                  </div>
                 )}
-                <h2 className="text-lg sm:text-xl font-bold text-gray-950 leading-tight">
-                  {meal.name}
-                </h2>
-              </div>
-              {/*
-                The DA sheet cannot always price every required ingredient. On the
-                browse page those dishes still get a card, but never a number:
-                this project's canon treats a rendered ₱0 as a lie (it once made a
-                Galunggong dish rank cheapest).
-              */}
-              {unpriced ? (
-                <span className="bg-gray-100 text-gray-500 text-xs font-semibold px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap border border-gray-200">
-                  Walang presyo
-                </span>
-              ) : (
-                /*
-                  Three things deliberately do not move together here.
-
-                  The NUMBER scales with the servings band and drops with the
-                  fridge. The COLOUR is read from the base per-1-3-katao cost
-                  AFTER the fridge but BEFORE the servings scale, because "mura"
-                  is a property of the dish and of what you already own, not of
-                  how many mouths are being fed. Colouring the scaled total
-                  would turn every card red at the bigger bands and destroy the
-                  signal completely.
-
-                  ₱0 is allowed here, and only here. This project's canon bans a
-                  rendered ₱0 because a MISSING price once read as free and
-                  ranked a dish cheapest. This ₱0 has the opposite cause: you own
-                  every ingredient, so the dish really does cost you nothing to
-                  shop for today. Different fact, honest number.
-                */
-                <span
-                  className={`${getCostBadgeColor(effectiveBase ?? Number.NaN)} text-white text-sm font-bold px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap`}
+                {notebook && optionalChoices.length > 0 && (
+                  <div className="notebook-extra-heading">
+                    <h4 lang="fil">Opsyonal</h4>
+                    <span lang="en">Include in recipe</span>
+                  </div>
+                )}
+                <ul
+                  className={notebook ? "receipt-lines recipe-extras" : "receipt-lines"}
+                  aria-label={notebook ? "Optional ingredients" : "Ingredients, pantry stock and purchases"}
                 >
-                  {costLabel}
-                </span>
-              )}
-            </div>
-
-            {/* ── DA Ingredient Cost Breakdown ── */}
-            {unpriced && (
-              <p className="mb-3 rounded-lg bg-gray-50 px-3 py-2 text-sm leading-relaxed text-gray-500">
-                Walang presyo ang DA ngayon para sa isa sa mga kailangang sangkap, kaya walang
-                total. Nasa ibaba pa rin ang buong recipe.
-              </p>
-            )}
-            <div className="mb-3 space-y-0">
-              {visibleIngredients.map((ing, j) => {
-                const isOptional = !!ing.optional;
-                const isOwned = owned.has(ing.name);
-                const trend = getTrendArrow(ing.trend);
-
-                /*
-                  "common ingredients*" divider, Chan's layout of 30 Jul 2026:
-                  *"i think we should have pantry items section before the
-                  optional items, pantry sections, pantry section still should
-                  have price"*.
-
-                  It marks where the dish's own ingredients end and the cabinet
-                  staples begin, and it goes in FRONT of the first pantry row so
-                  the optionals that follow sit under it too.
-
-                  Membership comes from the recipe's own pantryItems rather than
-                  a flag on the row, because the homepage renders CACHED cron
-                  output whose rows carry no such flag. Reading the recipe works
-                  for both the live page and the cached one.
-                */
-                const startsCommon = firstCommonName !== null && ing.name === firstCommonName;
-
-                return (
-                  <div key={`wrap-${ing.name}-${j}`}>
-                    {startsCommon && (
-                      <p className="mt-2 mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                        Common ingredients
-                      </p>
-                    )}
-                  <div
-                    className="flex items-center gap-2 py-1.5 border-b border-gray-50 last:border-0"
-                  >
-                    <span
-                      className={`text-base font-bold shrink-0 w-4 text-center ${trend.colorClass}`}
-                      aria-hidden="true"
-                    >
-                      {trend.icon}
-                    </span>
-                    <div className="flex flex-1 items-baseline gap-2 min-w-0 overflow-hidden">
-                      <span
-                        className={`font-semibold text-sm leading-snug shrink-0 ${
-                          isOwned
-                            ? "text-gray-400 line-through decoration-gray-300"
-                            : isOptional
-                              ? "text-gray-400"
-                              : "text-gray-900"
-                        }`}
-                      >
-                        {ing.name}
-                      </span>
-                      {ing.amount && (
-                        <span
-                          className={`text-xs leading-snug shrink-0 ${
-                            isOwned
-                              ? "text-gray-300 line-through decoration-gray-200"
-                              : isOptional
-                                ? "text-gray-300"
-                                : "text-gray-400"
-                          }`}
-                        >
-                          {scaleAmount(ing.amount, band.multiplier)}
+                  {!notebook && basket.rows.map(ingredientRow)}
+                  {optionalChoices.map((i) => (
+                    <li key={i.name}>
+                      {notebook ? (
+                        <label className="notebook-extra">
+                          <span lang="fil"><b>{i.name === replacement ? "Extra " + i.name : i.name}</b> · {cookingAmount(recipe, i, basket.multiplier)}</span>
+                          <input
+                            className="recipe-include-input" type="checkbox" role="switch" {...{ switch: "" }}
+                            lang="en" aria-label={`Include ${i.name === replacement ? "extra " : ""}${i.name} in recipe`}
+                            checked={pendingExtras[i.name]?.checked ?? extras.includes(i.name)}
+                            onChange={(event) => void toggleExtra(i.name, event.currentTarget.checked)}
+                          />
+                          <span className="recipe-include-track" aria-hidden="true" />
+                        </label>
+                      ) : <label className="optional-row">
+                        <input
+                          type="checkbox"
+                          checked={extras.includes(i.name)}
+                          onChange={(e) => toggleExtra(i.name, e.target.checked)}
+                          aria-label={"Include " + i.name}
+                        />
+                        <span className="ingredient-name">
+                          {i.name === replacement ? "Extra " + i.name : i.name}{" "}
+                          <small>Recipe needs {cookingAmount(recipe, i, basket.multiplier)}</small>{" "}
+                          <span className="optional-tag">optional</span>
                         </span>
-                      )}
-                      {isOptional && (
-                        <span className="rounded-full bg-rose-50 px-1.5 py-px text-[10px] font-medium text-rose-400 ring-1 ring-rose-100 shrink-0">
-                          optional
-                        </span>
-                      )}
+                        <span aria-hidden="true">—</span>
+                      </label>}
+                    </li>
+                  ))}
+                  {notebook && <li>
+                    <OptionalIngredientPicker catalog={ingredientCatalog} multiplier={band.multiplier}
+                      excluded={new Set([...basket.rows.map(row => row.name), ...options.map(need => need.name), ...home.avoided])}
+                      onAdd={item => void toggleExtra(item.name, true, item)} />
+                  </li>}
+                </ul>
+                {notebook && includedRows.length > 0 && (
+                  <div className="recipe-notebook optional-receipt" lang="fil">
+                    <div className="notebook-page">
+                      <ul className="notebook-lines" aria-label="Mga kasamang opsyonal na sangkap">{includedRows.map(ingredientRow)}</ul>
                     </div>
-                    {isOwned ? (
-                      /*
-                        Two shades, because one would be a lie.
-
-                        An owned REQUIRED ingredient really did come off the
-                        total, so it gets the emerald that means "you saved
-                        this". An owned OPTIONAL one never counted toward the
-                        total in the first place, so it stays grey. It is still
-                        struck through, because the person genuinely owns it,
-                        but a green badge claiming a saving it never made is
-                        exactly how a total stops adding up in front of someone.
-                        Caught in the browser: ticking Bawang struck two rows in
-                        Tortang Talong and moved the price by ₱0, which looked
-                        broken while being perfectly correct.
-                      */
-                      <span
-                        className={`shrink-0 whitespace-nowrap text-xs font-semibold ${
-                          isOptional ? "text-gray-400" : "text-emerald-700"
-                        }`}
-                      >
-                        meron ka na
-                      </span>
-                    ) : (
-                      <span
-                        className={`text-sm font-bold shrink-0 tabular-nums ${isOptional ? "text-gray-300" : "text-emerald-700"}`}
-                      >
-                        {/*
-                          An OPTIONAL row shows no price at all. Chan, 30 Jul
-                          2026: *"optional items should have no price and not
-                          counted on total"*.
-
-                          It never counted toward the total, and printing a peso
-                          figure next to something the total ignores invites the
-                          reader to add it up themselves and get a number the
-                          card does not agree with. A dash says "bring it if you
-                          want" without pretending to be part of the bill.
-                        */}
-                        {isOptional ? "—" : formatPeso(ing.cost, band.multiplier)}
-                      </span>
-                    )}
                   </div>
+                )}
+                {notebook && (
+                  <p className="form-message" role="status" lang="fil">{extraNotice}</p>
+                )}
+                <SwapChoices basket={basket} />
+                {homemade && (
+                  <details className="fold">
+                    <summary>Alternatibo sa atsuete oil</summary>
+                    <p>
+                      Painitin ang mantika at ihalo ang atsuete powder.{" "}
+                      <a className="inline-link" href="https://pagkainpinoy.com/recipes/chicken-inasal/">
+                        Batayan ng timpla
+                      </a>
+                    </p>
+                    <button
+                      className="secondary"
+                      onClick={() => update((h) => {
+                        const selected = h.extras[recipe.id] || [];
+                        return { ...h, mixAnnatto: !h.mixAnnatto, extras: {
+                          ...h.extras, [recipe.id]: selected.includes("Atsuete oil") ? selected : [...selected, "Atsuete oil"],
+                        } };
+                      })}
+                    >
+                      {home.mixAnnatto ? "Gumamit ng handang atsuete oil" : "Timplahin sa bahay"} ·{" "}
+                      {homemade.cents === null ? "Kulang ang presyo" : pesos(homemade.cents)}
+                      {homemade.cents !== null &&
+                        basket.cents !== null &&
+                        homemade.cents < basket.cents &&
+                        " (tipid ng " + pesos(basket.cents - homemade.cents) + ")"}
+                    </button>
+                  </details>
+                )}
+                {notebook && cardActions}
+              </TabsContent>
+              <TabsContent value="cooking" forceMount hidden={tab !== "cooking"}>
+                <CookingSteps recipe={recipe} basket={basket} inline />
+              </TabsContent>
+              <TabsContent value="nutrition">
+                <div className="recipe-nutrition" lang="en">
+                  <div className="nutrition-heading">
+                    <h3>Per serving</h3>
+                    <span>½ of the original recipe{nutritionNote && <> · {nutritionNote}</>}</span>
                   </div>
-                );
-              })}
-            </div>
-
-            {/* ── Servings ── */}
-            <p className="text-xs text-gray-500 mb-3">🍽️ {band.label}</p>
-
-            {/*
-              What the fridge did to THIS dish. Without this line the total
-              silently disagrees with the rows above it, and a number that does
-              not add up in front of you reads as a bug even when it is right.
-            */}
-            {!unpriced && saved > 0 && (
-              <p className="-mt-1.5 mb-3 text-xs font-medium text-emerald-700">
-                🧺 Meron ka na ng {ownedInThisDish} sangkap · nakatipid ka ng ₱
-                {scaleCost(saved, band.multiplier)}
-              </p>
-            )}
-
-            {/* ── Bakit? ── */}
-            {meal.reason && (
-              <div className="bg-amber-50 rounded-lg p-3 mb-3">
-                <p className="text-sm leading-relaxed">
-                  <span className="font-bold text-amber-900">Bakit?</span>{" "}
-                  <span className="text-stone-700">{meal.reason}</span>
-                </p>
-              </div>
-            )}
-
-            {/* ── Accordions (only render if recipe found in RECIPES) ── */}
-            {recipe && (
-              <div className="border-t border-gray-100 mt-1">
-                {/*
-                  The "Buong Sangkap" accordion and its pantry list are GONE,
-                  removed 30 Jul 2026 at Chan's request: *"we will remove the
-                  buong sangkap section dropdown, and the pantry items, since
-                  were gonna introduce to user ticking of items on their pantry
-                  and to display accurate prices"*.
-
-                  It stopped earning its space once the priced list above became
-                  the whole shopping list. Oil, pepper, asin and the sauces are
-                  real lines there now, ticking them lives on /pantry, and a
-                  second copy of the same goods under a "free" heading was the
-                  duplicate this file kept having to work around.
-                */}
-                {/* Accordion 2 — Paano Magluto? */}
-                <button
-                  onClick={() => setShowSteps(!showSteps)}
-                  className="w-full flex items-center justify-between py-3 text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors border-t border-gray-100"
-                  aria-expanded={showSteps}
-                >
-                  <span>👨‍🍳 Paano Magluto?</span>
-                  <span
-                    className={`text-gray-400 transition-transform duration-200 ${showSteps ? "rotate-180" : ""}`}
-                  >
-                    ▾
-                  </span>
-                </button>
-
-                {showSteps && (
-                  <div className="pb-3 space-y-3">
-                    {recipe.steps.map((step, i) => (
-                      <div key={i} className="flex gap-3">
-                        <span className="flex-shrink-0 w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center mt-0.5">
-                          {i + 1}
-                        </span>
-                        <p className="text-sm text-gray-700 leading-relaxed">{step}</p>
+                  <dl className="nutrition-grid" aria-label="Estimated nutrition per serving">
+                    <div className="nutrition-energy">
+                      <dt>Calories</dt>
+                      <dd>{nutrition.calories}<small> kcal</small></dd>
+                    </div>
+                    {nutrientsInGrams.map(([key, label]) => (
+                      <div key={key} className="nutrition-amount">
+                        <dt>{label}</dt>
+                        <dd>{nutrition[key]}<small> g</small></dd>
                       </div>
                     ))}
-                  </div>
-                )}
-
-                {/* Accordion 3 — Nutrition Facts */}
-                <button
-                  onClick={() => setShowNutrition(!showNutrition)}
-                  className="w-full flex items-center justify-between py-3 text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors border-t border-gray-100"
-                  aria-expanded={showNutrition}
-                >
-                  <span>📊 Nutrition Facts</span>
-                  <span
-                    className={`text-gray-400 transition-transform duration-200 ${showNutrition ? "rotate-180" : ""}`}
-                  >
-                    ▾
-                  </span>
-                </button>
-
-                {showNutrition && nutrition && (
-                  <div className="pb-3">
-                    <div className="rounded-lg border border-gray-200 overflow-hidden text-sm">
-                      {/* Header */}
-                      <div className="bg-gray-900 text-white px-3 py-2">
-                        <p className="font-black text-base">Nutrition Facts</p>
-                        {/*
-                          Per-serving macros do NOT move with the band. More
-                          people means more food AND more servings, so the ratio
-                          holds; only the number of servings changes.
-                        */}
-                        <p className="text-gray-300 text-xs">
-                          Per serving • Recipe serves {band.people}
-                        </p>
-                      </div>
-
-                      {/* Calories row */}
-                      <div className="flex items-center justify-between px-3 py-2 border-b-4 border-gray-900">
-                        <span className="font-bold text-gray-900">Calories</span>
-                        <span className="font-black text-2xl text-gray-900">
-                          {nutrition.calories}
-                        </span>
-                      </div>
-
-                      {/* Macro rows */}
-                      <div className="divide-y divide-gray-100">
-                        <div className="flex justify-between px-3 py-1.5">
-                          <span className="font-semibold text-gray-800">Protein</span>
-                          <span className="text-gray-700 tabular-nums">{nutrition.protein}g</span>
-                        </div>
-                        <div className="flex justify-between px-3 py-1.5">
-                          <span className="font-semibold text-gray-800">Fat</span>
-                          <span className="text-gray-700 tabular-nums">{nutrition.fat}g</span>
-                        </div>
-                        <div className="flex justify-between px-3 py-1.5">
-                          <span className="font-semibold text-gray-800">Carbs</span>
-                          <span className="text-gray-700 tabular-nums">{nutrition.carbs}g</span>
-                        </div>
-                        <div className="flex justify-between px-3 py-1.5 bg-gray-50">
-                          <span className="text-gray-500 pl-3">└ Fiber</span>
-                          <span className="text-gray-500 tabular-nums">{nutrition.fiber}g</span>
-                        </div>
-                      </div>
-
-                      {/* Disclaimer */}
-                      <div className="px-3 py-2 bg-gray-50 border-t border-gray-200">
-                        <p className="text-[10px] text-gray-400 leading-relaxed">
-                          ⚠ Rough estimates based on raw ingredient weights. Actual values may vary
-                          depending on cooking method, ingredient brands, and portion size. Not a
-                          substitute for clinical or professional nutrition advice.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </article>
-    </li>
+                  </dl>
+                  <details className="nutrition-note">
+                    <summary>
+                      <Info size={15} aria-hidden="true" />
+                      How we estimate these values
+                      <ChevronDown size={15} className="nutrition-chevron" aria-hidden="true" />
+                    </summary>
+                    <p>We use the edible portion of the original ingredients. Your serving size, ingredient
+                      brands, and cooking method can change the estimate. Rice, sides, optional extras,
+                      and personal recipe changes are excluded.{nutritionNote === "Absorbed frying oil excluded" &&
+                      " Oil absorbed during frying and any dipping sauce are extra. For breaded dishes, we count the full coating listed in the recipe."}</p>
+                    <p>Food composition data from the{" "}
+                      <a href="https://i.fnri.dost.gov.ph/fct/library">Philippine Food Composition Tables</a>
+                      {" "}and <a href="https://fdc.nal.usda.gov/">USDA FoodData Central</a>.</p>
+                  </details>
+                </div>
+              </TabsContent>
+            </div>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </article>
   );
 }

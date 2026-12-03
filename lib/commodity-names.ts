@@ -371,6 +371,25 @@ const NOISE_PATTERNS: RegExp[] = [
   /\s*\b(Small|Medium|Large)\b\s*$/,             // a bare trailing size word
 ];
 
+/** Remove specifications introduced in the November sheets while keeping product identity. */
+export function marketProductName(raw: string): string {
+  const egg = raw.match(/^Chicken Egg \((White|Brown) ([^)]+)\)/i);
+  if (egg) return (egg[1].toLowerCase()==="brown"?"Brown Egg ":"Egg ") + egg[2];
+  const base = raw
+    .replace(/\s+(?:Native\/Local|Local|Imported|Bounty Fresh|Magnolia|Unbranded)(?:\s.*)?$/i, "")
+    .replace(/\s+(?:Whole covered with|Fresh or Chilled|Whole Round|Fresh Loose|(?:Small|Medium|Large) \(|Ripe \d|Frozen\b|Dried Green\b).*$/i,"")
+    .trim();
+  const aliases: Record<string,string> = {
+    "Garlic":"Bawang","Chicken Breast (Pecho)":"Chicken Breast","Chicken Wings (Pakpak)":"Chicken Wings",
+    "Chicken Leg Quarter":"Chicken Legs","Milkfish (Bangus)":"Bangus","Roundscad (Galunggong)":"Galunggong",
+    "Sardines (Tamban)":"Tamban","Beef Brisket (Punta y Pecho)":"Beef Pitso",
+    "Pork Picnic Shoulder (Kasim)":"Kasim","Pork Belly (Liempo)":"Liempo","Pork Chop":"Pork Chop",
+    "Glutinous":"Malagkit","Basmati":"Basmati Rice","Japonica/Jasponica":"Japonica Rice","Mungbean":"Monggo",
+    "Tomato":"Kamatis","Red Onion":"Sibuyas","White Onion":"Sibuyas puti","Ginger":"Luya",
+  };
+  return aliases[base] || commodityNameMap[base] || base;
+}
+
 /**
  * Get a clean, user-friendly display name for a DA commodity.
  *
@@ -403,7 +422,9 @@ export function getDisplayName(daName: string): string {
   };
 
   const exact = attempt(daName);
+  const modern = marketProductName(daName);
   if (exact) return exact;
+  if (modern !== daName && (/^((Brown )?Egg )/i.test(modern) || Object.values(commodityNameMap).some(n=>n===modern || n===modern+" Local" || n===modern+" Imported"))) return modern;
 
   // Peel one layer of trailing noise at a time, asking the map after each.
   let cleaned = daName.trim();
@@ -428,7 +449,7 @@ export function getDisplayName(daName: string): string {
   for (const suffix of STRIP_SUFFIXES) {
     if (cleaned.endsWith(suffix)) return cleaned.slice(0, -suffix.length).trim();
   }
-  return cleaned;
+  return modern !== daName ? modern : cleaned;
 }
 
 /**
