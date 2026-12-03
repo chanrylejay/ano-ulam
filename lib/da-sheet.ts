@@ -18,16 +18,17 @@ export async function findLatestPDFUrl(): Promise<string | null> {
   return first ? new URL(first.href, INDEX).href : null;
 }
 
-export async function findPreviousSheet(before: string) {
-  let previous: { href: string; date: string } | undefined;
+export async function findDatedSheet(day: string, boundary: "before" | "on-or-before") {
+  let latest: { href: string; date: string } | undefined;
   for (const { href, label } of await publishedSheets()) {
     if (!/^[A-Za-z]+\s+\d{1,2},\s*\d{4}$/.test(label)) continue;
     const parsed = Date.parse(label + " 12:00:00 UTC");
     if (!Number.isFinite(parsed)) continue;
     const date = new Date(parsed).toISOString().slice(0, 10);
-    if (date < before && (!previous || date > previous.date)) previous = { date, href };
+    if (date > day || (boundary === "before" && date === day)) continue;
+    if (!latest || date > latest.date) latest = { date, href };
   }
-  return previous && { date: previous.date, url: new URL(previous.href, INDEX).href };
+  return latest && { date: latest.date, url: new URL(latest.href, INDEX).href };
 }
 
 function isDailySheet(href: string) {
@@ -64,13 +65,17 @@ async function readDevelopmentSheet() {
     if (!url) throw new Error("Walang nakitang DA price sheet.");
     text = await fetchPDFText(url);
   }
+  return marketSheet(text);
+}
+
+export function marketSheet(text: string) {
   const date = sheetDate(text);
   const records = parseDAPriceIndex(text).filter((r) => r.price !== null && r.price > 0);
   if (!date || records.length < MIN_HEALTHY_PRICES)
     throw new Error("Hindi kumpleto ang DA price sheet.");
-  const prices = records.map((r, i) => ({
-    id: String(i),
-    commodity_id: String(i),
+  const prices = records.map((r) => ({
+    id: `da:${date}:${r.category}:${r.name}`,
+    commodity_id: `da:${r.category}:${r.name}`,
     price_date: date,
     price_prevailing: r.price!,
     name: r.name,

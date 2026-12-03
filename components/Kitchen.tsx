@@ -117,7 +117,7 @@ function useKitchenState() {
     let last: Market | null = null;
     try {
       const saved = JSON.parse(localStorage.getItem(cacheKey) || "null");
-      if (saved && typeof saved.date === "string" && saved.prices) {
+      if (saved && typeof saved.date === "string" && (region !== "ncr" || saved.date <= today) && saved.prices) {
         last = saved;
         setMarket(saved);
       }
@@ -149,8 +149,10 @@ function useKitchenState() {
               }));
         const prices = region === "ncr" ? buildHouseholdMarket(rows) : (data.prices as PriceMap);
         const date = manilaDay(new Date(data.date));
-        const previous = last && last.date < date ? { date: last.date, prices: last.prices, region } : last?.previous;
-        const snapshot: Market = last && last.date > date ? last : { prices, date, previous, region };
+        const history = last && last.date < date ? { date: last.date, prices: last.prices, region } : last?.previous;
+        const previous = history && history.date < date ? history : undefined;
+        const snapshot: Market = last && last.date > date && last.date !== data.replacesDate
+          ? last : { prices, date, previous, region };
         last = snapshot;
         if (stopped) return;
         setMarket(snapshot);

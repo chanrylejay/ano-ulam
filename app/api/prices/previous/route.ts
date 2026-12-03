@@ -1,13 +1,13 @@
 import { unstable_cache } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { MIN_HEALTHY_PRICES, parseDAPriceIndex } from "@/lib/da-parser";
-import { fetchPDFText, findPreviousSheet, sheetDate } from "@/lib/da-sheet";
+import { fetchPDFText, findDatedSheet, sheetDate } from "@/lib/da-sheet";
 import { buildHouseholdMarket } from "@/lib/market-summary";
 
 // The header and recipe notes share one comparison against the same NCR sheet.
 const readPrevious = unstable_cache(
   async (before: string) => {
-    const sheet = await findPreviousSheet(before);
+    const sheet = await findDatedSheet(before, "before");
     if (!sheet) return null;
     const contents = await fetchPDFText(sheet.url);
     const rows = parseDAPriceIndex(contents).filter((row) => row.price !== null && row.price > 0);

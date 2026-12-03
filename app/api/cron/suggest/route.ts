@@ -3,6 +3,8 @@ export const maxDuration = 60;
 
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { readNcrPrices } from "@/lib/ncr-prices";
+import { dateAfter } from "@/lib/household";
 import { callDeepSeekAPI } from "@/lib/deepseek";
 import { isHidden } from "@/lib/commodity-names";
 import {
@@ -104,37 +106,14 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Fetch today's prices ─────────────────────────────
-    const prices = await sql`
-      SELECT
-        p.price_prevailing,
-        c.name,
-        c.category,
-        c.specification
-      FROM prices p
-      JOIN commodities c ON p.commodity_id = c.id
-      WHERE p.price_date = (SELECT MAX(price_date) FROM prices WHERE price_date <= ${today})
-        AND p.price_prevailing IS NOT NULL
-    `;
-
-    if (prices.length === 0) {
+    const market = await readNcrPrices(today);
+    const prices = market.prices;
+    if (!market.date || !prices.length) {
       return NextResponse.json({ error: "No price data available for today" }, { status: 400 });
     }
 
     // ── Fetch last available date's prices ────────────────
-    const lastPrices = await sql`
-      SELECT
-        c.name,
-        p.price_prevailing
-      FROM prices p
-      JOIN commodities c ON p.commodity_id = c.id
-      WHERE p.price_date = (
-        SELECT DISTINCT price_date FROM prices
-        WHERE price_date < (SELECT MAX(price_date) FROM prices WHERE price_date <= ${today})
-        ORDER BY price_date DESC
-        LIMIT 1
-      )
-      AND p.price_prevailing IS NOT NULL
-    `;
+    const previous = await readNcrPrices(dateAfter(market.date, -1)).catch(() => null);
 
     // ── Recent history for rotation ──────────────────────
     // V2.4: was "yesterday's 8 ids". Remembering ONE day is what created the
@@ -185,7 +164,7 @@ export async function POST(request: NextRequest) {
     // ── Build NORMALIZED price maps ──────────────────────
     // Word matching against the recipe daKeys; see lib/da-parser.ts
     const todayPriceMap: PriceMap = buildNormalizedPriceMap(prices);
-    const lastPriceMap: PriceMap = buildNormalizedPriceMap(lastPrices);
+    const lastPriceMap: PriceMap = buildNormalizedPriceMap(previous?.prices ?? []);
 
     // ── Run the V2.4 selector ────────────────────────────
     // 5 price-driven "mura" slots + 3 "iba naman ngayon" rotation slots,

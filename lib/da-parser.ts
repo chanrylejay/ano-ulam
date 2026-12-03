@@ -70,9 +70,10 @@ const BOILERPLATE: RegExp[] = [
   /^COMMODITY SPECIFICATION$/,
   /^COMMODITY$/,
   /^SPECIFICATION$/,
-  /^PREVAILING$/,
+  /^PREVAILING(?: RETAIL)?$/,
   /^(?:PREVAILING )?RETAIL PRICE PER$/,
   /^UNIT \(P\/UNIT\)$/,
+  /^\(P\/UNIT\)$/,
   /^PRICE \(P\/UNIT\)$/,
   /^PRICE PER UNIT$/,
   /^Department of Agriculture$/,
@@ -89,7 +90,15 @@ const BOILERPLATE: RegExp[] = [
 function refineCategory(name: string, sectionCategory: string): string {
   if (/\begg\b/i.test(name)) return "eggs";
   if (/^carabeef|^lamb\b/i.test(name)) return "other";
+  if (sectionCategory === "poultry" && /^pork\b/i.test(name)) return "pork";
+  if (sectionCategory === "poultry" && /^beef\b/i.test(name)) return "beef";
   return sectionCategory;
+}
+
+/** Older imports filed entire pork and beef sections under the poultry heading. */
+export function hasMixedMeatSections(rows: ReadonlyArray<{ name?: string; category?: string }>): boolean {
+  return rows.some((row) => row.category === "poultry" &&
+    /^(?:(?:products\s+)?(?:beef|pork)\b|picnic shoulder \(kasim\))/i.test(row.name ?? ""));
 }
 
 /**

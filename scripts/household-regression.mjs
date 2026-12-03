@@ -32,7 +32,7 @@ import { RECIPES, RECIPE_DA_KEYS } from "../lib/recipes.ts";
 import { buildHouseholdMarket } from "../lib/market-summary.ts";
 import { addRecipeToCart, cartGroup, groceryCartGroup, recipeCartState, setGroceryInCart, shoppingDishes, shoppingItems } from "../lib/shopping-list.ts";
 import { marketReceipt, receiptText } from "../lib/market-receipt.ts";
-import { parseDAPriceIndex, buildPriceMap } from "../lib/da-parser.ts";
+import { parseDAPriceIndex, buildPriceMap, hasMixedMeatSections } from "../lib/da-parser.ts";
 import {
   emptyHome,
   expiringRows,
@@ -791,6 +791,32 @@ test("DA November column, species, comparable cuts and date-specific sizing", ()
     "Chicken Leg Quarter": 183.75,
     "Chicken Wing": 221.32,
     "Pork Chop": 244.25,
+  });
+});
+
+test("A flattened meat section is detected, and the printed headings recover the cheapest matching cut", () => {
+  const imported = [
+    { name: "Picnic Shoulder (Kasim) Imported Frozen", category: "poultry" },
+    { name: "Leg Quarter Imported Frozen", category: "poultry" },
+  ];
+  assert.equal(hasMixedMeatSections(imported), true);
+  assert.equal(hasMixedMeatSections([{ name: "Leg Quarter Imported Frozen", category: "poultry" }]), false);
+
+  const rows = parseDAPriceIndex([
+    "LIVESTOCK & POULTRY PRODUCTS", "PORK",
+    "Picnic Shoulder (Kasim), Local Fresh or Chilled 310.30",
+    "Picnic Shoulder (Kasim), Imported Frozen 257.43",
+    "POULTRY PRODUCTS", "CHICKEN",
+    "Breast (Pecho), Unbranded Fresh or Chilled, Unbranded 217.73",
+    "Page 7 of 12", "COMMODITY SPECIFICATION", "PREVAILING RETAIL", "PRICE PER UNIT", "(P/UNIT)",
+    "Breast (Pecho), Imported Frozen 210.00",
+    "Leg Quarter, Imported Frozen 193.21", "DUCK", "Leg Quarter, Frozen 99.00",
+  ].join("\n"));
+  assert.equal(hasMixedMeatSections(rows), false);
+  assert.equal(rows.find((row) => row.price === 210).name, "Chicken Breast (Pecho) Imported Frozen");
+  assert.equal(rows.find((row) => row.price === 257.43).category, "pork");
+  assert.deepEqual(buildPriceMap(["Chicken Breast", "Chicken Leg Quarter", "Pork Picnic Shoulder (Kasim)", "Pork Chop"], rows), {
+    "Chicken Breast": 210, "Chicken Leg Quarter": 193.21, "Pork Picnic Shoulder (Kasim)": 257.43,
   });
 });
 

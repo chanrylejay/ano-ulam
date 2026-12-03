@@ -6,6 +6,8 @@ import { ingredientLinksForRecord } from "@/lib/meal-finder";
 import { isRegion, regionalFeed, regionalMarket } from "@/lib/regions";
 import { NextRequest, NextResponse } from "next/server";
 import { developmentSheet } from "@/lib/da-sheet";
+import { manilaDay } from "@/lib/household";
+import { readNcrPrices } from "@/lib/ncr-prices";
 import { getDisplayName, isHidden } from "@/lib/commodity-names";
 import { competeOnPrice } from "@/lib/price-competition";
 
@@ -17,17 +19,6 @@ const NO_STORE_HEADERS = {
   "CDN-Cache-Control": "no-store",
   "Vercel-CDN-Cache-Control": "no-store",
 };
-
-async function readStoredPrices() {
-  const { sql } = await import("@/lib/db");
-  const prices = await sql`SELECT p.id, p.price_date, p.price_prevailing, p.commodity_id,
-                                c.name, c.category, c.specification
-                           FROM prices p JOIN commodities c ON p.commodity_id = c.id
-                           WHERE p.price_date = (SELECT MAX(price_date) FROM prices)
-                             AND p.price_prevailing IS NOT NULL
-                           ORDER BY p.price_prevailing ASC`;
-  return { prices, date: prices[0]?.price_date ?? null };
-}
 
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("region");
@@ -50,8 +41,10 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category");
     const sort = searchParams.get("sort") || "asc";
 
-    const { prices: allPrices, date: priceDate } = process.env.NODE_ENV === "development"
-      ? await developmentSheet() : await readStoredPrices();
+    const market = process.env.NODE_ENV === "development"
+      ? await developmentSheet()
+      : await readNcrPrices(manilaDay());
+    const { prices: allPrices, date: priceDate } = market;
 
     /*
       COSTING and DISPLAY are different questions, and answering them with the
@@ -137,22 +130,21 @@ export async function GET(request: NextRequest) {
               currentMarket,
             ),
           };
-        })
-        .sort((a: any, b: any) => a.price_prevailing - b.price_prevailing);
+        });
     }
 
     if (category && category !== "all") {
       filtered = filtered.filter((p: any) => p.commodities.category === category);
     }
 
-    if (sort === "desc") {
-      filtered.sort((a: any, b: any) => b.price_prevailing - a.price_prevailing);
-    }
+    const direction = sort === "desc" ? -1 : 1;
+    filtered.sort((a, b) => direction * (a.price_prevailing - b.price_prevailing));
 
     return NextResponse.json(
       {
         prices: filtered,
         date: priceDate,
+        ...("replacesDate" in market && market.replacesDate ? { replacesDate: market.replacesDate } : {}),
       },
       { headers: NO_STORE_HEADERS },
     );
