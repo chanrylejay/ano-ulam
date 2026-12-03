@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RegionSelect } from "@/components/MarketPreferences";
 import { useKitchen } from "@/components/Kitchen";
 import { ingredients } from "@/lib/basket";
+import { manilaDay } from "@/lib/household";
 import { regionalSource, regions } from "@/lib/regions";
 import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
@@ -155,7 +156,7 @@ export default function PricesPage() {
         const data = await response.json();
         if (controller.signal.aborted) return;
         setPrices(region === "ncr" ? data.prices : regionalRows(data.prices));
-        setDate(data.date || "");
+        setDate(data.date ? manilaDay(new Date(data.date)) : "");
       } catch {
         if (!controller.signal.aborted) setError("Walang makuhang tala para sa " + regions[region] + ".");
       } finally {

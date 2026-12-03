@@ -148,7 +148,7 @@ function useKitchenState() {
                 price: Number(p.price_prevailing),
               }));
         const prices = region === "ncr" ? buildHouseholdMarket(rows) : (data.prices as PriceMap);
-        const date = String(data.date).slice(0, 10);
+        const date = manilaDay(new Date(data.date));
         const previous = last && last.date < date ? { date: last.date, prices: last.prices, region } : last?.previous;
         const snapshot: Market = last && last.date > date ? last : { prices, date, previous, region };
         last = snapshot;
