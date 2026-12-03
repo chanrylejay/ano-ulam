@@ -3,25 +3,28 @@ import { ArrowUpRight, Mail } from "lucide-react";
 import "./site-footer.css";
 
 export function Footer({ english = false, recipeCount, catalog = false, section }: {
-  english?: boolean; recipeCount?: number; catalog?: boolean; section?: "prices" | "linggo" | "about";
+  english?: boolean; recipeCount?: number; catalog?: boolean; section?: "prices" | "linggo" | "about" | "pantry" | "listahan";
 }) {
   const linkHome = catalog || !!section;
+  const linkCatalog = section === "prices" || section === "linggo" || section === "about";
   return (
     <footer className="site-footer">
       {(linkHome || recipeCount !== undefined) && (
         <div className="k-wrap">
-          <nav id="kitchen-links" className="footer-kitchen" aria-label="Mga pahina ng kusina">
+          <nav id="kitchen-links" className="footer-kitchen" aria-label={english ? "Kitchen pages" : "Mga pahina ng kusina"}>
             <Link href={linkHome ? "/" : "/ulam"} className="footer-recipes">
               <span aria-hidden="true" className="footer-emoji">{linkHome ? "🍚" : "🍲"}</span>
               {linkHome ? (english ? "Today’s menu" : "Murang ulam ngayon") : <span>Lahat ng Ulam <span className="footer-count">({recipeCount})</span></span>}
             </Link>
-            <Link href={section ? "/ulam" : "/prices"} className="footer-prices" lang="en">
-              <span aria-hidden="true" className="footer-emoji">{section ? "🍲" : "🛒"}</span> {section ? "Browse all recipes" : "See all prices"}
+            <Link href={linkCatalog ? "/ulam" : "/prices"} className="footer-prices" lang="en">
+              <span aria-hidden="true" className="footer-emoji">{linkCatalog ? "🍲" : "🛒"}</span> {linkCatalog ? "Browse all recipes" : "See all prices"}
             </Link>
-            <Link href="/pantry" lang="en"><span aria-hidden="true" className="footer-emoji">🧺</span> Pantry</Link>
-            <Link href="/listahan"><span aria-hidden="true" className="footer-emoji">📝</span> Listahan</Link>
+            {section === "pantry" ? <Link href="/ulam"><span aria-hidden="true" className="footer-emoji">🍲</span> All dishes</Link>
+              : <Link href="/pantry" lang="en"><span aria-hidden="true" className="footer-emoji">🧺</span> Pantry</Link>}
+            {section === "listahan" ? <Link href="/ulam"><span aria-hidden="true" className="footer-emoji">🍲</span> Lahat ng Ulam</Link>
+              : <Link href="/listahan"><span aria-hidden="true" className="footer-emoji">📝</span> {section === "pantry" ? "Shopping list" : "Listahan"}</Link>}
             {section === "linggo" ? <Link href="/prices"><span aria-hidden="true" className="footer-emoji">🛒</span> Presyo ngayon</Link>
-              : <Link href="/linggo"><span aria-hidden="true" className="footer-emoji">🗓️</span> Plano sa linggo</Link>}
+              : <Link href="/linggo"><span aria-hidden="true" className="footer-emoji">🗓️</span> {section === "pantry" ? "Weekly plan" : "Plano sa linggo"}</Link>}
           </nav>
         </div>
       )}

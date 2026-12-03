@@ -15,6 +15,8 @@ import { RECIPES } from "@/lib/recipes";
 export function Frame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const english = path === "/pantry";
+  const page = path.slice(1);
+  const section = page === "pantry" || page === "listahan" || page === "linggo" ? page : undefined;
   const { storageError } = useKitchen();
   return (
     <div className="k-app min-h-screen bg-gradient-to-b from-amber-50 to-orange-50" lang={english ? "en" : undefined}>
@@ -24,21 +26,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
         </p>
       )}
       <RecipeEditorProvider><PantryEditProvider>{children}</PantryEditProvider></RecipeEditorProvider>
-      {path !== "/" && path !== "/ulam" && path !== "/linggo" && (
-        <nav className="k-wrap bottom-links" aria-label={english ? "More pages" : "Iba pang pahina"}>
-          <Link className="big-link from-amber-500 to-orange-500" href="/">
-            🍚 {english ? "Today’s cheapest dish" : "Murang ulam ngayon"}
-          </Link>
-          <div className="more-links">
-            {path !== "/pantry" && <Link href="/pantry">🧺 Pantry</Link>}
-            {path !== "/listahan" && <Link href="/listahan">📝 {english ? "Shopping list" : "Listahan"}</Link>}
-            {path !== "/linggo" && <Link href="/linggo">🗓️ {english ? "Weekly plan" : "Plano sa linggo"}</Link>}
-            <Link href="/ulam">🍲 {english ? "All dishes" : "Mga ulam"}</Link>
-            <Link href="/prices">🛒 {english ? "Market prices" : "Presyo ngayon"}</Link>
-          </div>
-        </nav>
-      )}
-      <Footer english={english} recipeCount={path === "/" ? RECIPES.length : undefined} catalog={path === "/ulam"} section={path === "/linggo" ? "linggo" : undefined} />
+      <Footer english={english} recipeCount={path === "/" ? RECIPES.length : undefined} catalog={path === "/ulam"} section={section} />
     </div>
   );
 }

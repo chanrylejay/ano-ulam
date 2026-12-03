@@ -1,0 +1,45 @@
+.missing-page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  background: #fff9ee;
+  color: var(--menu-ink);
+  font-family: "Ulam Montserrat", "Segoe UI", sans-serif;
+}
+.missing-mast {
+  color: #fff8eb;
+  background: linear-gradient(105deg, #8a3611, #a44317 55%, transparent), var(--ulam-orange-background);
+}
+.missing-mast .k-wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
+.missing-mast a { display: inline-flex; align-items: center; min-height: 44px; }
+.missing-mast img { width: 5.1rem; height: auto; }
+.missing-mast span { font-size: .88rem; font-weight: 650; }
+.missing-main { flex: 1; display: grid; align-content: center; padding-block: clamp(2.25rem, 7vw, 5rem); }
+.missing-panel {
+  display: grid;
+  grid-template-columns: minmax(5rem, 8rem) 1fr;
+  align-items: center;
+  gap: clamp(1.25rem, 4vw, 2rem);
+  padding: clamp(1.4rem, 4vw, 2.4rem);
+  border: 1px solid var(--menu-edge);
+  border-radius: 1rem;
+  background: #fffdf8;
+}
+.missing-pot { width: 100%; height: auto; }
+.missing-panel h1 { margin: 0; font: 700 clamp(2rem, 4vw, 2.85rem)/1.05 var(--menu-serif); letter-spacing: -.035em; }
+.missing-panel p { margin: .65rem 0 1.25rem; max-width: 36ch; color: #675541; font-size: .95rem; line-height: 1.55; }
+.missing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.missing-actions a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .45rem; color: #35523f; font-size: .9rem; font-weight: 650; text-underline-offset: .2em; }
+.missing-actions a:first-child { padding: .5rem .85rem; border-radius: .55rem; background: #944419; color: #fff9ef; }
+.missing-actions a:last-child { text-decoration: underline; }
+.missing-page a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.missing-actions a:focus-visible { outline-color: #803817; }
+@media (hover: hover) {
+  .missing-actions a:first-child:hover { background: #783610; }
+  .missing-actions a:last-child:hover { color: #76340f; }
+}
+@media (max-width: 32rem) {
+  .missing-panel { grid-template-columns: 1fr; gap: 1.1rem; }
+  .missing-pot { width: 5.5rem; }
+}

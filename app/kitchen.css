@@ -216,41 +216,6 @@
 .copy-status {
   overflow-wrap: anywhere;
 }
-.bottom-links {
-  display: grid;
-  gap: 0.75rem;
-  padding-block: 0.2rem 2rem;
-}
-.big-link,
-.more-links a {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border-radius: 12px;
-  font-weight: 700;
-}
-.big-link {
-  padding: 0.92rem;
-  background-image: linear-gradient(to right, var(--tw-gradient-stops));
-  color: white;
-  font-size: 1.0625rem;
-  box-shadow: 0 1px 2px #00000012;
-}
-.more-links a {
-  background: white;
-  border: 1px solid var(--line);
-  color: #92400e;
-  padding: 0.65rem 0.75rem;
-  font-size: 0.83rem;
-}
-.more-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.more-links a {
-  flex: 1 1 auto;
-}
 .receipt-lines {
   margin: 0 0 0.65rem;
   padding: 0;
@@ -1307,9 +1272,6 @@ dialog.pantry-dialog.editor-surface {
   .kitchen-dock :is(a, button):focus-visible {
     outline: 2px solid #994b11;
     outline-offset: -3px;
-  }
-  .more-links > :is(a[href="/pantry"], a[href="/listahan"]) {
-    display: none;
   }
   .pay-form input:not([type="checkbox"]) {
     font-size: 1rem;
