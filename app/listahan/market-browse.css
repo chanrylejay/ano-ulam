@@ -105,6 +105,7 @@
 .market-picker-footer span { font-size: .78rem; color: #5c5d50; }
 .market-picker-footer .editor-action { min-block-size: 2rem; padding-inline: .7rem; }
 .market-dish-picker > .market-no-results { padding-inline: var(--picker-inset); }
+.market-empty-caption, .market-more-groceries { display: none; }
 @media (max-width: 51rem) {
   .market-workbench > .market-dishes { grid-row: 1; }
   .market-dishes-empty { min-block-size: 0; padding-block: .65rem; }
@@ -114,7 +115,31 @@
 @media (max-width: 36rem) {
   .market-dishes-heading { padding-inline: .85rem; gap: .4rem; }
   .market-dishes-heading h2 { font-size: 1.28rem; }
-  .market-catalog .market-items { max-block-size: min(30rem, 55svh); }
+  .market-catalog .market-items { max-block-size: none; overflow: visible; scrollbar-gutter: auto; }
+  .market-grocery-grid > [data-beyond-page] { display: none; }
+  .market-more-groceries {
+    display: flex; align-items: center; justify-content: center; gap: .45rem;
+    inline-size: 100%; min-block-size: 46px; margin-block: .3rem .1rem;
+    border-radius: .55rem; background: #f2f3e9; color: #36543b; font-size: .85rem; font-weight: 650;
+  }
+  .market-empty-caption {
+    display: block; margin-block-start: .25rem;
+    font: 500 .8rem/1.35 "Ulam Montserrat", "Segoe UI", sans-serif; color: #665c4e; letter-spacing: 0;
+  }
+  .market-dishes:has(.market-empty-caption) .market-dishes-empty { display: none; }
+  .market-dishes-heading { padding-block: .75rem; }
+  .market-catalog .market-search { max-inline-size: none; }
+  .market-aisles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+  .market-aisles button { min-block-size: 44px; padding-inline: .2rem; }
+  .market-grocery-label strong { font-size: .94rem; }
+  .market-grocery-label small { font-size: .8rem; }
+  .market-featured-dish { grid-template-columns: minmax(4.25rem, 23%) minmax(0, 1fr); }
+  .market-featured-dish .market-dish-art { min-block-size: 4.5rem; }
+  .market-featured-dish .market-dish-caption { padding: .55rem .75rem; }
+  .market-featured-dish .market-dish-caption h3 { margin-block: .28rem .36rem; font-size: 1.17rem; }
+  .market-featured-dish .market-total { padding-block-start: .35rem; }
+  .market-featured-dish .market-total strong { font-size: 1.08rem; }
+  .market-search input[type="search"] { font-size: 1rem; }
   .market-catalog .market-item-details > summary { grid-template-columns: 1.8rem minmax(0, 1fr) auto .65rem; }
   .market-catalog-tools { padding-block-start: .7rem; }
   .market-grocery { min-block-size: 2.85rem; }

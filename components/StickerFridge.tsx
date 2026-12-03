@@ -362,7 +362,12 @@ export function StickerFridge({ onOpenSettings }: { onOpenSettings: () => void }
             return <div key={n.name} className="sticker-cell" data-stocked={has || undefined}>
               <button type="button" className="sticker-pick" data-library-item={n.name}
                 aria-pressed={has} aria-label={label + " in fridge"} title={label}
-                onPointerDown={e => start(e, n.name, "fridge")}
+                onPointerDown={e => {
+                  // On phones the artwork is a drag handle. A swipe across the label scrolls the page.
+                  if (e.pointerType === "touch" && window.matchMedia("(pointer: coarse) and (max-width: 52rem)").matches &&
+                    !(e.target instanceof Element && e.target.closest(".sticker-art"))) return;
+                  start(e, n.name, "fridge");
+                }}
                 onClick={() => { lastClick.current = null; void changeSticker(n.name, "toggle"); }}>
                 <span className="sticker-art"><Sticker name={n.name} /></span>
                 <span className="sticker-label">{label}</span>

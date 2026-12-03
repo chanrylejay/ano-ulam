@@ -14,3 +14,10 @@
 .public-recipe .recipe-method li { padding-inline-start: .25rem; line-height: 1.65; }
 .public-recipe .recipe-method li + li { margin-block-start: .85rem; }
 .public-recipe .recipe-method li::marker { color: var(--rust); font-weight: 700; }
+@media (pointer: coarse) {
+  .public-recipe > nav :is(a, li) { display: inline-flex; align-items: center; min-height: 44px; }
+  .public-recipe .recipe-planner-link {
+    min-height: 44px; padding: .55rem .8rem; border: 1px solid #ddc6a6; border-radius: .55rem;
+    background: #fff7e9; text-decoration: none;
+  }
+}

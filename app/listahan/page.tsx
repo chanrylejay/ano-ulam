@@ -250,7 +250,9 @@ export default function Shopping({ searchParams }: { searchParams: { receipt?: s
                 </>} />
               <aside className="market-dishes" aria-labelledby="shopping-dishes">
                 <div className="market-dishes-heading">
-                  <h2 id="shopping-dishes">{reviewKey ? "Saved dish" : "Your dishes"}</h2>
+                  <h2 id="shopping-dishes">{reviewKey ? "Saved dish" : "Your dishes"}
+                    {!trip && <small className="market-empty-caption">No dishes selected</small>}
+                  </h2>
                   {reviewKey ? <Link href="/listahan">Back to today’s list</Link> :
                     <button type="button" className="market-choose" aria-haspopup="dialog" aria-controls="market-dish-selector"
                       onClick={() => dishDialog.current?.showModal()}><Plus size={15} aria-hidden="true" /> Add dishes</button>}

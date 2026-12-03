@@ -4,6 +4,12 @@
 .about-intro > p { font-size: 1rem; }
 .about-menu { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.35rem; margin-top: .5rem; color: var(--rust); font-size: .85rem; font-weight: 680; }
 .about-menu:hover { text-decoration: underline; text-underline-offset: .18em; }
+@media (pointer: coarse) {
+  .about-kitchen .about-menu, .about-kitchen .about-maker summary { min-height: 44px; }
+  .about-kitchen :is(.about-guide, .about-maker) nav a, .about-guide .paper-link {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+}
 .about-guide { padding: 0 clamp(.85rem, 3vw, 1.35rem); }
 .about-guide > h2 { padding: 1.1rem 0 .8rem; font-size: 1.32rem; }
 .about-guide details { border-top: 1px solid var(--rule); }

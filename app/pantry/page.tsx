@@ -45,7 +45,8 @@ export default function Pantry() {
           <Link className="pantry-home" href="/"><ArrowLeft size={15} aria-hidden="true" /> Home</Link>
           <h1 ref={pantryTitle} tabIndex={-1} lang="fil">Ano ang nasa <em>ref mo?</em></h1>
           <p>
-            Drag and drop all ingredients you have at home to the{" "}
+            <span className="pantry-drag-prompt">Drag your ingredients into the </span>
+            <span className="pantry-tap-prompt">Tap an ingredient to add it to your </span>
             <a className="fridge-jump" href="#pantry-fridge" aria-label="Go to your refrigerator">
               refrigerator.<ArrowDownRight size={16} strokeWidth={2} aria-hidden="true" />
             </a>

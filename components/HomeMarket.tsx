@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Store } from "lucide-react";
 import { useKitchen } from "./Kitchen";
 import { DateLabel } from "./KitchenShell";
 import { pesos } from "@/lib/basket";
@@ -15,6 +16,7 @@ function priceTrend(delta: number) {
 
 export function HomeMarket({ tags }: { tags: ReturnType<typeof pricedStaples> }) {
   const { market, comparison: previous, home, ready } = useKitchen();
+  const [pricesOpen, setPricesOpen] = useState(false);
   const date = market?.date || "";
   const comparable = previous && tags.some(({ key, price }) => price !== null && previous.prices[key] > 0);
   const printedDate = comparable && previous.printedDate !== previous.date ? previous.printedDate : undefined;
@@ -40,7 +42,11 @@ export function HomeMarket({ tags }: { tags: ReturnType<typeof pricedStaples> })
         DA Bantay Presyo · {regions[home.region]} · {dates}
         {printedDate && <>. Petsa sa PDF ng naunang ulat: <DateLabel day={printedDate} short />.</>}
       </p>
-      <dl className="mast-quotes">
+      <button type="button" className="mast-market-toggle" aria-expanded={pricesOpen} aria-controls="mast-market-prices"
+        onClick={() => setPricesOpen(!pricesOpen)}>
+        <Store size={17} aria-hidden="true" /> Presyo sa palengke <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      <dl className="mast-quotes" id="mast-market-prices" data-open={pricesOpen || undefined}>
         {tags.map(({ key, name, description, unit, price }) => {
           const old = previous?.prices[key];
           const delta =

@@ -14,8 +14,10 @@ type OnAdd = (source: HTMLImageElement | null, signal: AbortSignal) => void;
 const aisles = ["All", "Gulay", "Karne", "Grocery"] as const;
 const everydayOrder = new Map(everydayIngredients.map((name, index) => [name, index]));
 
-function GroceryButton({ item, inCart, day, onAdd }: {
-  item: ReturnType<typeof groceryItem>; inCart: boolean; day: string; onAdd: OnAdd;
+const phoneBatch = 12;
+
+function GroceryButton({ item, inCart, day, onAdd, beyondPage }: {
+  item: ReturnType<typeof groceryItem>; inCart: boolean; day: string; onAdd: OnAdd; beyondPage: boolean;
 }) {
   const { update } = useKitchen();
   const packId = useId();
@@ -23,7 +25,7 @@ function GroceryButton({ item, inCart, day, onAdd }: {
   const sticker = useRef<HTMLImageElement>(null);
   const flight = useRef<AbortController | null>(null);
   useEffect(() => () => flight.current?.abort(), []);
-  return <li>
+  return <li data-beyond-page={beyondPage || undefined}>
     <button type="button" className="market-grocery" aria-pressed={inCart}
       aria-label={action} aria-describedby={packId} title={action}
       onClick={() => {
@@ -50,6 +52,8 @@ export function MarketCatalog({ dishes, day, browse = true, onAdd, notice }: {
   const [query, setQuery] = useState("");
   const [aisle, setAisle] = useState<(typeof aisles)[number]>("All");
   const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const [shownCount, setShownCount] = useState(phoneBatch);
   const namesInRecipes = new Set(dishes.flatMap(({ trip }) => trip.basket.rows.map(row => row.name)));
   const individual = new Set(home.groceryCart[day] ?? []);
   const groceries = useMemo(() => browse ? Array.from(ingredientCatalog.values())
@@ -68,6 +72,7 @@ export function MarketCatalog({ dishes, day, browse = true, onAdd, notice }: {
   const visibleGroceries = groceries.filter(({ need }) =>
     (!namesInRecipes.has(need.name) || individual.has(need.name)) && matches(need));
   const noResults = !visibleGroceries.length && !visibleDishes.length;
+  const nextCount = Math.min(phoneBatch, visibleGroceries.length - shownCount);
 
   return <section className="market-card market-catalog editor-surface" aria-labelledby="shopping-ingredients">
     <div className="market-catalog-tools">
@@ -76,12 +81,14 @@ export function MarketCatalog({ dishes, day, browse = true, onAdd, notice }: {
         <label className="market-search">
           <Search size={16} aria-hidden="true" />
           <input ref={search} type="search" aria-label="Search ingredients" placeholder="Search" value={query}
-            onChange={e => setQuery(e.target.value)} />
+            enterKeyHint="done" onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            onChange={e => { setQuery(e.target.value); setShownCount(phoneBatch); }} />
         </label>
       </div>
       {browse && <div className="market-aisles" role="group" aria-label="Ingredient categories">
         {aisles.map(label =>
-          <button key={label} type="button" aria-pressed={aisle === label} onClick={() => setAisle(label)}>{label}</button>)}
+          <button key={label} type="button" aria-pressed={aisle === label}
+            onClick={() => { setAisle(label); setShownCount(phoneBatch); }}>{label}</button>)}
       </div>}
     </div>
     {notice}
@@ -96,12 +103,21 @@ export function MarketCatalog({ dishes, day, browse = true, onAdd, notice }: {
       </section>)}
       {!!visibleGroceries.length && <section className="market-general">
         {dishes.length > 0 && <h3>More groceries</h3>}
-        <ul className="market-grocery-grid" aria-label="Individual groceries">
-          {visibleGroceries.map(({ item }) => <GroceryButton key={item.name} item={item} inCart={individual.has(item.name)} day={day} onAdd={onAdd} />)}
+        <ul ref={list} id="market-grocery-options" className="market-grocery-grid" aria-label="Individual groceries">
+          {visibleGroceries.map(({ item }, index) => <GroceryButton key={item.name} item={item} inCart={individual.has(item.name)}
+            beyondPage={index >= shownCount} day={day} onAdd={onAdd} />)}
         </ul>
+        {nextCount > 0 && <button type="button" className="market-more-groceries" aria-controls="market-grocery-options"
+          onClick={() => {
+            const firstNew = list.current?.children[shownCount]?.querySelector("button");
+            setShownCount(shownCount + nextCount);
+            requestAnimationFrame(() => firstNew?.focus({ preventScroll: true }));
+          }}>Show {nextCount} more {nextCount === 1 ? "ingredient" : "ingredients"} <ChevronDown size={16} aria-hidden="true" /></button>}
       </section>}
       {noResults && <div className="market-no-results"><strong>No matching ingredients</strong>
-        {(query || aisle !== "All") && <button type="button" onClick={() => { setQuery(""); setAisle("All"); search.current?.focus(); }}>Clear filters</button>}
+        {(query || aisle !== "All") && <button type="button" onClick={() => {
+          setQuery(""); setAisle("All"); setShownCount(phoneBatch); search.current?.focus();
+        }}>Clear filters</button>}
       </div>}
     </div>
   </section>;

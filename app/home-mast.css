@@ -168,6 +168,37 @@
   font-size: clamp(.8125rem, 2.1cqi, 1rem);
   line-height: 1.25;
 }
+.mast-market-toggle { display: none; }
+@media screen and (width < 40rem), screen and (pointer: coarse) and (max-width: 60rem) and (max-height: 30rem) {
+  .home-mast {
+    padding: max(.7rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .15rem max(1rem, env(safe-area-inset-left));
+  }
+  .mast-brand, .mast-serving { padding-block: 1.35rem .25rem; }
+  .mast-lettering { max-inline-size: 10.5rem; }
+  .mast-art { max-inline-size: 7.25rem; aspect-ratio: 1.28; }
+  .mast-pantry-link { margin-block-start: .25rem; }
+  .mast-market { margin-block-start: .55rem; padding-block-start: 0; border-color: rgb(80 36 9 / 24%); }
+  .mast-market-toggle {
+    display: flex; align-items: center; gap: .55rem; inline-size: 100%; min-block-size: 44px;
+    text-align: start; font-size: .86rem; font-weight: 650;
+  }
+  .mast-market-toggle svg:last-child { margin-inline-start: auto; }
+  .mast-market-toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+  .mast-quotes:not([data-open]) { display: none; }
+  .mast-quotes[data-open] { padding-block: .25rem .85rem; }
+}
+@media screen and (pointer: coarse) and (min-width: 40rem) and (max-width: 60rem) and (max-height: 30rem) {
+  .mast-band { max-inline-size: 38rem; }
+  .mast-story { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .mast-brand { display: flex; align-items: center; gap: 1rem; padding-block: 1rem .15rem; }
+  .mast-lettering { inline-size: 6.2rem; }
+  .mast-pantry-link { margin: 0; }
+  .mast-serving { padding-block: 1rem .15rem; }
+  .mast-dish-link { flex-direction: row; justify-content: flex-end; }
+  .mast-art { flex: none; inline-size: 4.5rem; }
+  .mast-caption { inline-size: auto; padding: 0; text-align: start; }
+  .mast-market { margin-block-start: .35rem; }
+}
 .mast-quotes dt {
   font-weight: 730;
 }

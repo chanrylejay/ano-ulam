@@ -151,6 +151,14 @@
   background: #fffdf7; color: #795e44;
 }
 .sticker-search svg { flex: none; }
+.pantry-tap-prompt { display: none; }
+@media (pointer: coarse) and (max-width: 52rem) {
+  .pantry-drag-prompt { display: none; }
+  .pantry-tap-prompt { display: inline; }
+  .stock-workbench .sticker-pick { touch-action: pan-y pinch-zoom; }
+  .stock-workbench .sticker-art { pointer-events: auto; touch-action: none; }
+  .stock-workbench .sticker-art img { pointer-events: none; }
+}
 @container sticker-search (max-width: 5rem) {
   .sticker-search svg { display: none; }
 }
@@ -270,7 +278,8 @@
   }
   .sticker-search { padding-inline: .45rem; gap: .3rem; }
   .sticker-search svg { width: .9rem; }
-  .k-app .sticker-search input { font-size: 16px; height: 2.4rem; }
+  .k-app .sticker-search input, .k-app .sticker-category { font-size: 1rem; height: 44px; }
+  .fridge-settings-button { min-width: 44px; min-height: 44px; }
   .sticker-label { font-size: .8rem; }
   .fridge-case { block-size: clamp(7rem, 18svh, 10rem); padding: .4rem .4rem .4rem .9rem; border-radius: .82rem; }
   .fridge-case::before { left: .27rem; width: .22rem; }

@@ -174,7 +174,10 @@ export function FridgePile({ bin, drops, releases, ready, bounce, children }: {
   return <div className="fridge-bin" ref={bin}>
     <div className="fridge-mark" data-occupied={drops.length > 0 || undefined}>
       <h2 id="fridge-title">Your <em>fridge</em></h2>
-      {!drops.length && <p><ArrowDownToLine size={15} aria-hidden="true" />{ready ? "Drop stickers here" : "Loading…"}</p>}
+      {!drops.length && <p><ArrowDownToLine size={15} aria-hidden="true" />{ready ? <>
+        <span className="pantry-drag-prompt">Drop stickers here</span>
+        <span className="pantry-tap-prompt">Choose an ingredient to get started</span>
+      </> : "Loading…"}</p>}
     </div>
     <div className="fridge-pile" ref={bed} style={{ "--art-scale": fridgeArtScale } as CSSProperties}>{children}</div>
   </div>;

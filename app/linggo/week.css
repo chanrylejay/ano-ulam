@@ -18,6 +18,9 @@
 .week-planner select { display: block; width: 100%; min-width: 0; min-height: 2.45rem; border: 1px solid #c6b69c; border-radius: .5rem; padding: .4rem .5rem; background: var(--paper); color: var(--menu-ink); font-size: .85rem; }
 .week-shopping-settings .week-freezer { display: flex; align-items: center; gap: .5rem; min-height: 2.45rem; font-weight: 550; }
 .week-freezer input { flex: none; accent-color: var(--green); }
+@media (pointer: coarse) {
+  .week-planner .week-freezer, .week-edit .paper-link { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .week-section-head, .week-receipt-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
 .week-section-head { margin-bottom: .7rem; }
 .week-section-head .paper-note { font-size: .74rem; }

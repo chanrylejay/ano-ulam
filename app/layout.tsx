@@ -17,6 +17,8 @@ export const metadata: Metadata = {
 // belongs now.
 export const viewport: Viewport = {
   themeColor: "#f59e0b",
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -3,84 +3,64 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CookingPot, Menu, NotebookPen, ShoppingBasket } from "lucide-react";
+import { BookOpen, CalendarDays, Check, ChevronRight, CookingPot, Ellipsis, Info, NotebookPen, Refrigerator, Store, X } from "lucide-react";
 
 const mainLinks = [
-  { href: "/", label: "Ngayon", englishLabel: "Today", Icon: CookingPot },
-  { href: "/pantry", label: "Pantry", englishLabel: "Pantry", Icon: ShoppingBasket },
-  { href: "/listahan", label: "Listahan", englishLabel: "Shopping list", Icon: NotebookPen },
+  { href: "/", label: "Today", Icon: CookingPot },
+  { href: "/ulam", label: "Recipes", Icon: BookOpen },
+  { href: "/pantry", label: "Pantry", Icon: Refrigerator },
+  { href: "/listahan", label: "Listahan", Icon: NotebookPen },
 ];
 const moreLinks = [
-  { href: "/linggo", label: "Plano sa linggo", englishLabel: "Weekly plan" },
-  { href: "/ulam", label: "Lahat ng ulam", englishLabel: "All dishes" },
-  { href: "/prices", label: "Presyo ngayon", englishLabel: "Market prices" },
-  { href: "/about", label: "Tungkol sa Ano Ulam", englishLabel: "About Ano Ulam" },
+  { href: "/prices", label: "Market prices", Icon: Store },
+  { href: "/linggo", label: "Weekly plan", Icon: CalendarDays },
+  { href: "/about", label: "About Ma, Ano Ulam?", Icon: Info },
 ];
 
 function Nav({ path }: { path: string }) {
-  const english = path === "/pantry";
+  const sheet = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const area = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!open) return;
-    function outside(e: PointerEvent) {
-      if (!area.current?.contains(e.target as Node)) setOpen(false);
+    const dock = window.matchMedia("(width < 40rem), (pointer: coarse) and (max-width: 52rem), (pointer: coarse) and (max-width: 60rem) and (max-height: 30rem)");
+    function closeWhenHidden() {
+      if (!dock.matches) sheet.current?.close();
     }
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
+    dock.addEventListener("change", closeWhenHidden);
+    return () => dock.removeEventListener("change", closeWhenHidden);
   }, [open]);
+
   return (
-    <nav className="kitchen-dock" lang={english ? "en" : undefined} aria-label={english ? "Main navigation" : "Pangunahing pahina"}>
+    <nav className="kitchen-dock" lang="en" aria-label="Main navigation">
       <div className="dock-inner">
-        {mainLinks.map(({ href, label, englishLabel, Icon }) => (
-          <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
-            <Icon size={20} aria-hidden="true" />
-            {english ? englishLabel : label}
+        {mainLinks.map(({ href, label, Icon }) => (
+          <Link key={href} href={href} aria-current={path === href ? "page" : href === "/ulam" && path.startsWith("/ulam/") ? "location" : undefined}>
+            <span className="dock-symbol"><Icon size={20} aria-hidden="true" /></span>{label}
           </Link>
         ))}
-        <div
-          className="dock-more"
-          ref={area}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
-          }}
-        >
-          <button
-            type="button"
-            ref={trigger}
-            aria-expanded={open}
-            aria-controls="kitchen-menu"
-            data-current={moreLinks.some((l) => l.href === path) || undefined}
-            onClick={() => setOpen(!open)}
-          >
-            <Menu size={20} aria-hidden="true" />
-            {english ? "More" : "Iba pa"}
-          </button>
-          <div id="kitchen-menu" hidden={!open}>
-            {moreLinks.map(({ href, label, englishLabel }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={path === href ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                {english ? englishLabel : label}
-              </Link>
-            ))}
-          </div>
-        </div>
+        <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls="kitchen-menu"
+          data-current={moreLinks.some(link => link.href === path) || undefined}
+          onClick={() => { sheet.current?.showModal(); setOpen(true); }}>
+          <span className="dock-symbol"><Ellipsis size={20} aria-hidden="true" /></span>More
+        </button>
       </div>
+      <dialog ref={sheet} id="kitchen-menu" className="dock-sheet" aria-labelledby="kitchen-menu-title"
+        onClose={() => setOpen(false)}
+        onClick={event => { if (event.target === sheet.current) sheet.current?.close(); }}>
+        <div className="dock-sheet-body">
+          <header>
+            <h2 id="kitchen-menu-title">More</h2>
+            <button type="button" aria-label="Close menu" onClick={() => sheet.current?.close()}><X size={20} aria-hidden="true" /></button>
+          </header>
+          {moreLinks.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => sheet.current?.close()}>
+              <Icon size={20} aria-hidden="true" /><span>{label}</span>
+              {path === href ? <Check size={17} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+            </Link>
+          ))}
+        </div>
+      </dialog>
     </nav>
   );
 }

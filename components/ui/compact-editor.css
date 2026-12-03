@@ -166,6 +166,17 @@ dialog.editor-surface[open] { display: flex; flex-direction: column; }
   background: #f6f6ee;
 }
 
+@media screen and (max-width: 36rem) {
+  dialog:is(.editor-surface, .kitchen-settings-dialog):modal {
+    position: fixed; inset: auto 0 0; margin: 0 auto;
+    width: 100%; max-width: 100%;
+    max-height: calc(100dvh - max(.75rem, env(safe-area-inset-top)));
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    border-radius: 1rem 1rem 0 0;
+    overscroll-behavior: contain;
+  }
+  .editor-scroll { overscroll-behavior-y: contain; }
+}
 @media (max-width: 30rem) {
   .editor-surface { --editor-gutter: .95rem; }
   .editor-title { font-size: 1.45rem; }

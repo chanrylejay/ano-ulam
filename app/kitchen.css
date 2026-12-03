@@ -1195,83 +1195,73 @@ dialog.pantry-dialog.editor-surface {
 .shop-row {
   scroll-margin-block: 6.5rem 5rem;
 }
-.kitchen-dock {
-  display: none;
-}
-@media screen and (max-width: 639px) {
-  body:has(.kitchen-dock) {
-    padding-bottom: calc(3.6rem + env(safe-area-inset-bottom));
+.kitchen-dock { display: none; }
+@media screen and (width < 40rem), screen and (pointer: coarse) and (max-width: 52rem), screen and (pointer: coarse) and (max-width: 60rem) and (max-height: 30rem) {
+  html {
+    --dock-height: 3.75rem;
+    --dock-space: calc(var(--dock-height) + 1px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-block-end: var(--dock-space);
   }
-  html:has(.kitchen-dock) {
-    scroll-padding-bottom: calc(3.8rem + env(safe-area-inset-bottom));
+  body { padding-block-end: var(--dock-space); }
+  html:has(dialog:modal) { overflow: hidden; }
+  .kitchen-page-cover, .pantry-banner, .market-banner, .missing-mast { padding-block-start: env(safe-area-inset-top, 0px); }
+  @media (orientation: landscape) {
+    body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
   }
+  @media (max-height: 30rem) { html { --dock-height: 3rem; } }
   .kitchen-dock {
-    position: fixed;
-    z-index: 25;
-    inset: auto 0 0;
-    display: block;
-    background: #fffdf8;
-    color: #584637;
-    border-top: 1px solid #e8dac4;
-    padding-bottom: env(safe-area-inset-bottom);
+    position: fixed; z-index: 25; inset: auto 0 0;
+    display: block; border-block-start: 1px solid #e2d6c1;
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background: #fffdf7; color: #655746;
+    font-family: "Ulam Montserrat", "Segoe UI", sans-serif;
   }
   .dock-inner {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(3.4rem, 0.72fr);
-    align-items: stretch;
-    margin-inline: auto;
-    max-width: 28rem;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-inline-size: 32rem; margin-inline: auto;
   }
-  .dock-inner > a,
-  .dock-more > button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 0.12rem;
-    min-height: 3.35rem;
-    width: 100%;
-    font-size: 0.73rem;
-    font-weight: 600;
-    line-height: 1.2;
+  .dock-inner > :is(a, button) {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .18rem;
+    min-block-size: var(--dock-height); padding: .2rem .1rem;
+    color: inherit; font-size: .72rem; font-weight: 600; line-height: 1.25;
   }
-  .dock-inner > [aria-current="page"],
-  .dock-more button[data-current] {
-    color: #8a3a0b;
-    font-weight: 750;
-    background: #fff3db;
-    box-shadow: inset 0 3px #bd5b15;
+  .dock-symbol {
+    display: grid; place-items: center; min-inline-size: 2.7rem; block-size: 1.5rem; border-radius: .55rem;
   }
-  .dock-more {
-    position: relative;
-    border-inline-start: 1px solid #efe4d4;
+  .kitchen-dock :is(a, button) { -webkit-tap-highlight-color: transparent; }
+  .dock-inner > :is(a, button):active .dock-symbol, .dock-sheet a:active { background: #f1e7d8; }
+  .dock-inner :is([aria-current], [data-current]) { color: #823912; font-weight: 750; }
+  .dock-inner :is([aria-current], [data-current]) .dock-symbol {
+    background: #f6e2ca; box-shadow: inset 0 -2px #b96228;
   }
-  #kitchen-menu {
-    position: absolute;
-    bottom: calc(100% + 0.35rem);
-    right: 0.35rem;
-    width: max-content;
-    min-width: 10rem;
-    padding: 0.35rem;
-    border: 1px solid #e5d5bd;
-    border-radius: 0.65rem;
-    box-shadow: 0 4px 18px #412b1624;
-    background: white;
+  .dock-sheet {
+    position: fixed; inset: auto 0 0; margin: 0 auto; padding: 0;
+    inline-size: min(100%, 32rem); max-inline-size: 100%; max-block-size: 85dvh;
+    border: 1px solid #dfd2bf; border-radius: 1.2rem 1.2rem 0 0;
+    background: #fffdf7; color: #372b21; overscroll-behavior: contain;
   }
-  #kitchen-menu a {
-    display: block;
-    font-size: 0.875rem;
-    padding: 0.72rem;
-    border-radius: 0.3rem;
+  .dock-sheet::backdrop { background: rgb(41 29 18 / 45%); }
+  .dock-sheet-body {
+    padding: .65rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   }
-  #kitchen-menu [aria-current="page"] {
-    font-weight: 700;
-    text-decoration: underline;
-    background: #fff6e6;
+  .dock-sheet header, .dock-sheet a { display: flex; align-items: center; gap: .8rem; }
+  .dock-sheet header { justify-content: space-between; padding-block-end: .45rem; }
+  .dock-sheet h2 { font: 700 1.55rem/1.15 Georgia, serif; }
+  .dock-sheet header button {
+    display: grid; place-items: center; inline-size: 44px; block-size: 44px;
+    border-radius: .55rem; background: #f5eee1; color: #5c4835;
   }
-  .kitchen-dock :is(a, button):focus-visible {
-    outline: 2px solid #994b11;
-    outline-offset: -3px;
+  .dock-sheet a { min-block-size: 3.25rem; border-block-start: 1px solid #eadfce; font-size: .95rem; font-weight: 600; }
+  .dock-sheet a > svg:first-child { color: #506445; }
+  .dock-sheet a > svg:last-child { margin-inline-start: auto; }
+  .dock-sheet a[aria-current] { color: #81401d; font-weight: 750; }
+  .kitchen-dock :is(a, button):focus-visible { outline: 2px solid #914112; outline-offset: -3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .dock-sheet[open] { animation: kitchen-menu-in 160ms ease-out; }
+    @keyframes kitchen-menu-in { from { transform: translateY(1rem); opacity: .4; } }
+  }
+  @media (pointer: coarse) {
+    body:has(:is(input:not([type]), input[type="search"], input[type="text"], input[type="number"], textarea):focus) .kitchen-dock { display: none; }
   }
   .pay-form input:not([type="checkbox"]) {
     font-size: 1rem;
@@ -1289,8 +1279,8 @@ dialog.pantry-dialog.editor-surface {
   }
 }
 @media (forced-colors: active) {
-  .dock-inner [aria-current="page"],
-  .dock-more button[data-current],
+  .dock-inner [aria-current],
+  .dock-inner [data-current],
   .cash-filters [aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: -3px;
