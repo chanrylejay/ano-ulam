@@ -43,25 +43,29 @@ The result: accurate meal suggestions with accurate costs, every single day, aut
 - 💰 **Per-ingredient cost breakdown** — see exactly what each ingredient costs today
 - 📈 **Trend arrows** — ↑ price went up, ↓ price went down, → unchanged since yesterday
 - 🏪 **Receipt-style price dashboard** — browse all ~55-60 commodity prices with search and filters
-- 🤖 **Auto-daily via Vercel Cron** — one job, 10 AM Manila, prices then meals in sequence
+- 🤖 **Daily refresh** runs prices and meals in sequence and retries late reports.
 - 🇵🇭 **Filipino naming** — meat cuts in English, veggies/fish in Filipino (Kamatis, Galunggong, Talong)
 - 📱 **Mobile-friendly** — responsive design, works great on phones
 - ⚡ **Zero AI calls per visit** — everything is pre-computed and cached. Instant load.
 - 📄 **The PDF is read in code, not by an AI** — deterministic, about one second, free
-- 🔔 **External watchdog** — a GitHub Action checks the live site daily and raises an issue if the meals disappear
+- 🔔 **External watchdog** can check the live site and open an issue when its GitHub Actions schedule is enabled.
 
 ---
 
 ## 🔧 How It Works
 
-**One** cron job per day. It runs price ingestion, then meal suggestion, in sequence.
+The daily refresh runs price ingestion and then saves eight suggestions for the same Manila date.
+Vercel starts the combined job in the 10 AM, 3 PM and 9 PM Manila windows. The later
+attempts check already saved data and skip PDF parsing and AI when the day is complete.
+The 7 AM window the following morning checks the previous Manila date once more.
+Until DA publishes the day's sheet, the previous day's data stays available.
 
 > Two separate crons were tried and retired. Vercel's Hobby plan fires scheduled
 > jobs inside a one-hour window, and it fired them out of order, so suggestions
 > were generated from the previous day's prices.
 
 ```
-10:00 AM Manila — /api/cron/daily
+10 AM / 3 PM / 9 PM Manila, plus 7 AM the next morning for the previous report
 
   STEP 1 — PRICE INGESTION
     DA Bantay Presyo website
@@ -78,7 +82,7 @@ The result: accurate meal suggestions with accurate costs, every single day, aut
     → Apply palengke rate overrides (bawang, sibuyas, luya)
     → Balanced selection: max 2 fish, 2 chicken, 2 pork, 1 beef, 1 egg, 1 veggie
     → Avoid repeating yesterday's picks
-    → REFUSE to write if not a single recipe could be costed
+    → Require eight distinct dishes with estimates before saving
     → Send the 8 cheapest to DeepSeek for "Bakit?" reasoning only
     → Cache results in the database
 
@@ -88,9 +92,9 @@ When you visit the site:
     → Done. Fast. Free.
 ```
 
-Both steps **refuse to overwrite good data with a bad day**. If something upstream
-breaks, yesterday's prices and meals stay on the site and the watchdog raises an
-issue, rather than the homepage silently going blank.
+If the sheet is late or a stage fails, the job returns an error. Visitors can
+still see the last available data with its original date. A later attempt can
+finish the menu from prices already saved for that day.
 
 ---
 
@@ -141,7 +145,7 @@ layouts and matches ingredients on words rather than exact text.
 | AI | DeepSeek API (`deepseek-v4-flash`) — prose and fallback only |
 | Hosting | Vercel (Hobby plan) |
 | PDF Parsing | pdf-parse v2 |
-| Scheduling | Vercel Cron Jobs (one combined job, 10 AM Manila) |
+| Scheduling | Vercel Cron Jobs (combined refresh with same-day retries and an overnight catch-up) |
 | Data Source | DA Bantay Presyo — Daily Price Index NCR |
 | Analytics | Vercel Web Analytics |
 
@@ -251,7 +255,7 @@ lib/
 components/
   MealCard.tsx                # Meal card with cost breakdown (V2)
   Footer.tsx                  # Contact + DA attribution + credits
-vercel.json                   # Cron job configuration (one job, 0 2 * * * UTC)
+vercel.json                   # Daily refresh windows at 02:00, 07:00 and 13:00 UTC
 .github/
   workflows/watchdog.yml      # Daily live-site health check
   scripts/watchdog.mjs        # Opens an issue when the homepage loses its meals

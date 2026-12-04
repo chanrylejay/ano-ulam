@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findLatestPDFUrl, fetchPDFText, sheetDate } from "@/lib/da-sheet";
+import { findDatedSheet, fetchPDFText, sheetDate } from "@/lib/da-sheet";
+import { refreshDate } from "@/lib/daily-refresh";
 import { sql } from "@/lib/db";
 import { callDeepSeekWithUsage } from "@/lib/deepseek";
 import {
@@ -55,6 +56,12 @@ ${pdfText.substring(0, 16000)}`;
 const EXTRACTION_SYSTEM_PROMPT =
   "You are a data extraction specialist for Philippine agricultural price reports. Return ONLY CSV data, no markdown, no headers, no explanation.";
 
+async function storedPriceCount(day: string): Promise<number> {
+  const [row] = await sql`SELECT COUNT(*)::int AS count FROM prices
+    WHERE price_date = ${day}::date AND price_prevailing > 0`;
+  return Number(row.count);
+}
+
 export async function POST(request: NextRequest) {
   try {
     // ── Auth ─────────────────────────────────────────────────────────
@@ -71,10 +78,18 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Find and read the PDF ────────────────────────────────────────
-    const pdfUrl = await findLatestPDFUrl();
-    if (!pdfUrl) {
-      return NextResponse.json({ error: "Could not find Daily Price Index PDF" }, { status: 404 });
+    const reportDay = refreshDate(request);
+    const stored = await storedPriceCount(reportDay);
+    if (stored >= MIN_HEALTHY_PRICES) {
+      return NextResponse.json({ success: true, message: "Sheet already ingested", date: reportDay, stored });
     }
+    const sheet = await findDatedSheet(reportDay, "on-or-before", true);
+    if (sheet?.date !== reportDay) {
+      return NextResponse.json({
+        success: false, status: "waiting_for_sheet", expectedDate: reportDay, latestDate: sheet?.date ?? null,
+      }, { status: 503 });
+    }
+    const pdfUrl = sheet.url;
 
     let pdfText: string;
     try {
@@ -87,10 +102,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const today = sheetDate(pdfText);
-    if (!today) return NextResponse.json({ error: "DA sheet date is missing" }, { status: 422 });
-    const existingPrices = await sql`SELECT id FROM prices WHERE price_date = ${today} LIMIT 1`;
-    if (existingPrices.length) return NextResponse.json({ message: "Sheet already ingested", date: today });
+    if (sheetDate(pdfText) !== reportDay) {
+      return NextResponse.json({ error: "DA PDF date differs from the daily listing", expectedDate: reportDay }, { status: 422 });
+    }
 
     // ── PRIMARY: read the sheet in code ──────────────────────────────
     // ~1 second, no cost, no network. See lib/da-parser.ts for why this
@@ -191,7 +205,7 @@ export async function POST(request: NextRequest) {
       INSERT INTO prices (commodity_id, price_date, price_prevailing)
       SELECT
         c.id,
-        ${today}::date,
+        ${reportDay}::date,
         (elem->>'price')::numeric
       FROM jsonb_array_elements(${commoditiesJson}::jsonb) AS elem
       JOIN commodities c
@@ -203,8 +217,14 @@ export async function POST(request: NextRequest) {
       RETURNING id
     `;
 
+    const savedCount = await storedPriceCount(reportDay);
+    if (savedCount < MIN_HEALTHY_PRICES) {
+      return NextResponse.json({ error: "Incomplete saved prices", date: reportDay, stored: savedCount }, { status: 503 });
+    }
     return NextResponse.json({
       success: true,
+      date: reportDay,
+      stored: savedCount,
       pdfUrl,
       extractionMethod,
       fallbackNote,

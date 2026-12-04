@@ -32,8 +32,18 @@ const nextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
 
+  async rewrites() {
+    return [
+      { source: '/api/cron/daily/:window(afternoon|evening)', destination: '/api/cron/daily' },
+    ];
+  },
   async headers() {
     return [
+      {
+        source: '/api/cron/:path*',
+        headers: ['Cache-Control', 'CDN-Cache-Control', 'Vercel-CDN-Cache-Control']
+          .map(key => ({ key, value: 'no-store' })),
+      },
       {
         // Dish photos are immutable by convention: a changed photo gets a new
         // filename and a one-line edit in lib/dish-photos.ts, never an

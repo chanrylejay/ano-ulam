@@ -415,9 +415,11 @@ check(findLabel('Bawang') && findLabel('Bawang').variants.length > 1 &&
   findLabel('Bawang') ? 'P' + findLabel('Bawang').winner.price : 'no Bawang product');
 
 const breast = findLabel('Chicken Breast');
-check(breast && breast.variants.length >= 3,
-  'the branded chicken rows compete instead of being hidden on sight',
-  breast ? breast.variants.length + ' variant(s)' : 'no Chicken Breast product');
+const pricedBreasts = rows.filter(row => /^chicken breast\b/i.test(row.name) && row.price > 0);
+const breastVariants = breast?.variants ?? [];
+check(breastVariants.length === pricedBreasts.length && pricedBreasts.every(row => breastVariants.includes(row)),
+  'every chicken breast with a DA price competes, including branded cuts',
+  pricedBreasts.length + ' priced in the sheet, ' + breastVariants.length + ' competing');
 
 // No recipe lookup may name a seller any more, or the engine goes back to
 // deliberately buying the dearer row while the page shows the cheaper one.

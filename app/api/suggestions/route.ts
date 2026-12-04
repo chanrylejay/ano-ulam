@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { manilaDay } from "@/lib/household";
 import { getDisplayName, isHidden } from "@/lib/commodity-names";
 
 const NO_STORE_HEADERS = {
@@ -39,25 +40,12 @@ function normalizeSuggestionRow(row: any) {
   };
 }
 
-function getManilaDateString(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
 export async function GET() {
   try {
-    const manilaToday = getManilaDateString();
-    const utcToday = new Date().toISOString().split("T")[0];
-
-    // First priority: newest row for Manila today OR UTC today.
-    // This protects against Vercel UTC date behavior while the cron still uses UTC.
+    const today = manilaDay();
     const todaysSuggestions = await sql`
       SELECT * FROM daily_suggestions
-      WHERE suggestion_date::date IN (${manilaToday}::date, ${utcToday}::date)
+      WHERE suggestion_date = ${today}::date
       ORDER BY generated_at DESC NULLS LAST, id DESC
       LIMIT 1
     `;
@@ -72,10 +60,11 @@ export async function GET() {
       );
     }
 
-    // Fallback: newest row overall.
+    // A catch-up can write an older menu later. Show the most recent reporting date.
     const latestSuggestions = await sql`
       SELECT * FROM daily_suggestions
-      ORDER BY generated_at DESC NULLS LAST, suggestion_date DESC, id DESC
+      WHERE suggestion_date < ${today}::date
+      ORDER BY suggestion_date DESC, generated_at DESC NULLS LAST, id DESC
       LIMIT 1
     `;
 

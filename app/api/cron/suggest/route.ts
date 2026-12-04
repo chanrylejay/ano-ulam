@@ -5,10 +5,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { readNcrPrices } from "@/lib/ncr-prices";
 import { dateAfter } from "@/lib/household";
+import { hasCompleteMenu, refreshDate } from "@/lib/daily-refresh";
 import { callDeepSeekAPI } from "@/lib/deepseek";
 import { isHidden } from "@/lib/commodity-names";
 import {
   RECIPES,
+  DEFAULT_SELECTION,
   RECIPE_DA_KEYS,
   selectDailyMeals,
   orderForDisplay,
@@ -17,7 +19,7 @@ import {
   type DailyPick,
   type MealSlot,
 } from "@/lib/recipes";
-import { buildPriceMap, type DARecord } from "@/lib/da-parser";
+import { buildPriceMap, MIN_HEALTHY_PRICES, type DARecord } from "@/lib/da-parser";
 
 // ═══════════════════════════════════════════════════════════
 // PRICE MAP — matching DA commodity names to recipe daKeys
@@ -70,6 +72,11 @@ function buildNormalizedPriceMap(prices: DbRow[]): PriceMap {
   return buildPriceMap(RECIPE_DA_KEYS, toDARecords(prices));
 }
 
+async function savedMenu(day: string): Promise<string | null> {
+  const [row] = await sql`SELECT meals::text AS meals FROM daily_suggestions WHERE suggestion_date = ${day}::date`;
+  return row?.meals ?? null;
+}
+
 // ═══════════════════════════════════════════════════════════
 // POST /api/cron/suggest
 // Recipe DB + Cost Engine + DeepSeek "Bakit?" only
@@ -86,31 +93,22 @@ export async function POST(request: NextRequest) {
       request.headers.get("x-cron-secret") ||
       request.headers.get("authorization")?.replace("Bearer ", "");
 
-    if (cronSecret !== process.env.CRON_SECRET) {
+    if (!process.env.CRON_SECRET || cronSecret !== process.env.CRON_SECRET) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const today = new Date().toISOString().split("T")[0];
+    const reportDay = refreshDate(request);
 
-    // ── Duplicate check ──────────────────────────────────
-    const existing = await sql`
-      SELECT id FROM daily_suggestions
-      WHERE suggestion_date = ${today}
-      LIMIT 1
-    `;
-
-    if (existing.length > 0) {
-      return NextResponse.json({
-        message: "Suggestions already exist for today",
-      });
-    }
-
-    // ── Fetch today's prices ─────────────────────────────
-    const market = await readNcrPrices(today);
+    // ── Fetch prices for the reporting date ─────────────────────────────
+    const market = await readNcrPrices(reportDay);
     const prices = market.prices;
-    if (!market.date || !prices.length) {
-      return NextResponse.json({ error: "No price data available for today" }, { status: 400 });
+    if (market.date !== reportDay || prices.length < MIN_HEALTHY_PRICES) {
+      return NextResponse.json({ error: "Prices are not ready for this reporting date", expectedDate: reportDay, priceDate: market.date }, { status: 503 });
     }
+
+    const existing = await savedMenu(reportDay);
+    const alreadySaved = { success: true, message: "Suggestions already saved for this date", date: reportDay, mealsCount: DEFAULT_SELECTION.count };
+    if (hasCompleteMenu(existing, DEFAULT_SELECTION.count)) return NextResponse.json(alreadySaved);
 
     // ── Fetch last available date's prices ────────────────
     const previous = await readNcrPrices(dateAfter(market.date, -1)).catch(() => null);
@@ -126,7 +124,7 @@ export async function POST(request: NextRequest) {
         suggestion_date,
         meals
       FROM daily_suggestions
-      WHERE suggestion_date < ${today}
+      WHERE suggestion_date < ${reportDay}
       ORDER BY suggestion_date DESC, generated_at DESC NULLS LAST, id DESC
       LIMIT ${HISTORY_DAYS}
     `;
@@ -135,7 +133,7 @@ export async function POST(request: NextRequest) {
     for (const recipe of RECIPES) nameToId[recipe.name] = recipe.id;
 
     const daysSinceShown: Record<string, number> = {};
-    const todayMs = new Date(`${today}T00:00:00Z`).getTime();
+    const reportTime = new Date(`${reportDay}T00:00:00Z`).getTime();
 
     for (const row of recentRows as DbRow[]) {
       let mealsValue: unknown = row.meals;
@@ -149,7 +147,7 @@ export async function POST(request: NextRequest) {
       if (!Array.isArray(mealsValue)) continue;
 
       const rowDate = new Date(`${String(row.suggestion_date).slice(0, 10)}T00:00:00Z`).getTime();
-      const daysAgo = Math.max(1, Math.round((todayMs - rowDate) / 86400000));
+      const daysAgo = Math.max(1, Math.round((reportTime - rowDate) / 86400000));
 
       for (const meal of mealsValue as Array<Record<string, unknown>>) {
         const id = nameToId[asString(meal?.name)];
@@ -175,7 +173,7 @@ export async function POST(request: NextRequest) {
       lastPriceMap,
       daysSinceShown,
     );
-    let cheapestMeals: CostResult[] = picks.map((p) => p.result);
+    const cheapestMeals: CostResult[] = picks.map((p) => p.result);
     const slotById: Record<string, MealSlot> = {};
     for (const p of picks) slotById[p.result.recipe.id] = p.slot;
 
@@ -192,16 +190,17 @@ export async function POST(request: NextRequest) {
     // visited. Failing here instead leaves the previous day's row as the newest,
     // and /api/suggestions already falls back to it with isToday:false, so
     // visitors keep seeing real ulam while the underlying problem is fixed.
-    if (cheapestMeals.length === 0) {
+    const distinctDishes = new Set(cheapestMeals.map(meal => meal.recipe.id));
+    if (cheapestMeals.length !== DEFAULT_SELECTION.count || distinctDishes.size !== DEFAULT_SELECTION.count) {
       const pricedKeys = Object.keys(todayPriceMap).length;
       const detail =
-        `Cost engine could not price a single recipe from ${prices.length} price rows ` +
+        `Cost engine selected ${cheapestMeals.length} of ${DEFAULT_SELECTION.count} dishes from ${prices.length} price rows ` +
         `(${pricedKeys}/${RECIPE_DA_KEYS.length} recipe ingredients had a price). ` +
         `Nothing was written; the previous suggestion row stays live.`;
       console.error("SUGGEST REFUSED: " + detail);
       return NextResponse.json(
         {
-          error: "No meals could be costed, refused to write an empty day",
+          error: "Incomplete daily menu",
           details: detail,
           priceRows: prices.length,
           ingredientsPriced: pricedKeys,
@@ -285,7 +284,7 @@ Recipe IDs: ${cheapestMeals.map((r) => r.recipe.id).join(", ")}`;
     // Passing the slot lookup adds one rule on top: the first two cards are
     // always cheap picks, so a rotation pick cannot appear before third. See
     // orderForDisplay for why.
-    const ordered = orderForDisplay(cheapestMeals, today, (r) => slotById[r.recipe.id]);
+    const ordered = orderForDisplay(cheapestMeals, reportDay, (r) => slotById[r.recipe.id]);
     const meals = ordered.map((result) => ({
       name: result.recipe.name,
       estimated_cost: result.totalCost,
@@ -328,17 +327,29 @@ Recipe IDs: ${cheapestMeals.map((r) => r.recipe.id).join(", ")}`;
     });
 
     // ── Save to database ─────────────────────────────────
-    await sql`
+    // Repair an incomplete legacy row only if it still matches what this run read.
+    // Concurrent retries keep the first complete menu saved for this date.
+    const saved = await sql`
       INSERT INTO daily_suggestions (suggestion_date, meals, cheapest_ingredients)
       VALUES (
-        ${today},
+        ${reportDay},
         ${JSON.stringify(meals)},
         ${JSON.stringify(cheapestIngredients.slice(0, 15))}
       )
+      ON CONFLICT (suggestion_date) DO UPDATE SET
+        meals = EXCLUDED.meals, cheapest_ingredients = EXCLUDED.cheapest_ingredients,
+        generated_at = NOW()
+      WHERE daily_suggestions.meals::text IS NOT DISTINCT FROM ${existing}
+      RETURNING id
     `;
+    if (!saved.length) {
+      if (hasCompleteMenu(await savedMenu(reportDay), DEFAULT_SELECTION.count)) return NextResponse.json(alreadySaved);
+      return NextResponse.json({ error: "Could not confirm the saved menu for this date" }, { status: 503 });
+    }
 
     return NextResponse.json({
       success: true,
+      date: reportDay,
       mealsCount: meals.length,
       // Telemetry for the cron response, so a bad rotation is visible without
       // opening the database.

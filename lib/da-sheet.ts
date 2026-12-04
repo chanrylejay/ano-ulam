@@ -3,8 +3,8 @@ import { MIN_HEALTHY_PRICES, parseDAPriceIndex } from "./da-parser";
 
 const INDEX = "https://www.da.gov.ph/price-monitoring/";
 
-async function publishedSheets() {
-  const listing = await fetch(INDEX, { next: { revalidate: 1800 } });
+async function publishedSheets(fresh = false) {
+  const listing = await fetch(INDEX, fresh ? { cache: "no-store" } : { next: { revalidate: 1800 } });
   if (!listing.ok) throw new Error("Hindi mabasa ang DA price monitoring.");
   const $ = cheerio.load(await listing.text());
   return $("a[href]").toArray().flatMap((a) => {
@@ -18,9 +18,9 @@ export async function findLatestPDFUrl(): Promise<string | null> {
   return first ? new URL(first.href, INDEX).href : null;
 }
 
-export async function findDatedSheet(day: string, boundary: "before" | "on-or-before") {
+export async function findDatedSheet(day: string, boundary: "before" | "on-or-before", fresh = false) {
   let latest: { href: string; date: string } | undefined;
-  for (const { href, label } of await publishedSheets()) {
+  for (const { href, label } of await publishedSheets(fresh)) {
     if (!/^[A-Za-z]+\s+\d{1,2},\s*\d{4}$/.test(label)) continue;
     const parsed = Date.parse(label + " 12:00:00 UTC");
     if (!Number.isFinite(parsed)) continue;
